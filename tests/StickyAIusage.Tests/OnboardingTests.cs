@@ -83,6 +83,43 @@ public class OnboardingTests : IDisposable
     }
 
     [Fact]
+    public void Connect_says_what_works_for_what_was_found_on_this_computer()
+    {
+        ConnectSession With(string? path) => new(() => null, () => false, new NoCli(), path, "o/r");
+
+        // Nothing found: say so, point at the usage service, and open its panel.
+        var none = With(null);
+        Assert.Equal(Onboarding.NoCliHint, Onboarding.ConnectHint(none));
+        Assert.Contains("wasn't found on this computer", Onboarding.NoCliHint);
+        Assert.Contains("Use legacy mode instead", Onboarding.NoCliHint); // the words of the link and button below it
+        Assert.StartsWith("Use legacy mode", Onboarding.LegacyLink);
+        Assert.Equal(Onboarding.NoCliTooltip, Onboarding.RunTooltip(none));
+        Assert.True(Onboarding.LegacyPanelOpens(none));
+
+        // Claude Desktop's own copy: no terminal line to run; the Code tab is where to send a message.
+        var desktop = With(@"C:\Users\pat\AppData\Local\Claude-Data\p\claude-code\2.1.330\h\claude.exe");
+        Assert.True(desktop.UsesDesktopCopy);
+        Assert.Equal(Onboarding.DesktopCopyHint("o/r"), Onboarding.ConnectHint(desktop));
+        Assert.Contains("inside Claude Desktop", Onboarding.ConnectHint(desktop));
+        Assert.Contains("Add marketplace o/r", Onboarding.ConnectHint(desktop));
+        Assert.DoesNotContain("terminal", Onboarding.ConnectHint(desktop));
+        Assert.Equal(Onboarding.DesktopCopyTooltip, Onboarding.RunTooltip(desktop));
+        Assert.False(Onboarding.LegacyPanelOpens(desktop));
+
+        // Claude Code installed: as before.
+        var installed = With(@"C:\Users\pat\.local\bin\claude.exe");
+        Assert.Equal(Onboarding.CopyHint("o/r"), Onboarding.ConnectHint(installed));
+        Assert.Equal("Runs " + Shell, Onboarding.RunTooltip(installed));
+        Assert.False(Onboarding.LegacyPanelOpens(installed));
+    }
+
+    private sealed class NoCli : IClaudeCli
+    {
+        public Task<CliRun> RunAsync(string executable, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("No process in these tests.");
+    }
+
+    [Fact]
     public void The_window_is_never_captioned_like_the_widget()
     {
         foreach (var screen in new[] { OnboardingScreen.FirstRun, OnboardingScreen.WhatsNew, OnboardingScreen.Connect })
@@ -120,6 +157,10 @@ public class OnboardingTests : IDisposable
 
         // The first record (limits still empty at session start), then the numbers.
         Assert.Equal((ConnectPhase.ConnectedNoNumbers, true), (View(result: installed, pluginWrote: true).Phase, View(pluginWrote: true).IsDone));
+        // Installed is not the end: the line keeps saying what brings the numbers (Claude Code's own install run
+        // writes the marker within seconds, long before any session has answered).
+        Assert.Contains("send Claude Code any message", View(result: installed, pluginWrote: true).Status);
+        Assert.Contains("start a new session", View(result: installed, pluginWrote: true).Status);
         var connected = View(result: installed, pluginWrote: true, usage: FeedNumbers);
         Assert.Equal((ConnectPhase.Connected, "Connected: 5-hour 43% · weekly 12%."), (connected.Phase, connected.Status));
     }

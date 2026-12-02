@@ -842,9 +842,13 @@ public class ScreenshotTests
                 Assert.Equal(step > 1 ? Visibility.Visible : Visibility.Collapsed, window.BackButton.Visibility);
                 if (step == 2)
                 {
-                    // No command line on this "computer": only the copy path works.
+                    // No Claude Code on this "computer": the window says so and opens the usage service's panel.
                     Assert.False(window.RunButton.IsEnabled);
-                    Assert.StartsWith(Onboarding.NoCliHint, window.CopyHintText.Text);
+                    Assert.Equal(Onboarding.NoCliHint, window.CopyHintText.Text);
+                    Assert.Equal(Visibility.Visible, window.LegacyPanel.Visibility);
+                    Assert.Equal(Onboarding.LegacyLink, window.LegacyLinkText.Text);
+                    Assert.Contains(window.LegacyLinkText.TextDecorations, d => d.Location == TextDecorationLocation.Underline);
+                    Assert.Equal(((SolidColorBrush)app.FindResource("AccentBrush")).Color, ((SolidColorBrush)window.LegacyLinkText.Foreground).Color);
                     Assert.Equal(PluginInstaller.ShellCommand(PluginInstaller.DefaultSource), window.CommandText.Text);
                 }
                 Save(AtWindowWidth(Detach(window)), background, $"46-first-run-step{step}-{theme}.png");
@@ -858,6 +862,16 @@ public class ScreenshotTests
             var waiting = new OnboardingWindow(new AppSettings(), OnboardingScreen.FirstRun, connect, new OnboardingActions(() => { }, _ => { }));
             waiting.ShowStep(2);
             Assert.True(waiting.RunButton.IsEnabled);
+            Assert.Equal(Visibility.Collapsed, waiting.LegacyPanel.Visibility); // behind its link while the plugin can be installed
+
+            // Only Claude Desktop: Run it for me uses its copy, and the hint names the Code tab.
+            var desktopCopy = new OnboardingWindow(new AppSettings(), OnboardingScreen.Connect,
+                new ConnectSession(() => null, () => false, new ScriptedCli(new CliRun(0, "", "")),
+                    @"C:\Users\pat\AppData\Local\Claude-Data\p\claude-code\2.1.330\h\claude.exe", PluginInstaller.DefaultSource),
+                new OnboardingActions(() => { }, _ => { }));
+            Assert.True(desktopCopy.RunButton.IsEnabled);
+            Assert.Equal(Onboarding.DesktopCopyHint(PluginInstaller.DefaultSource), desktopCopy.CopyHintText.Text);
+            Save(AtWindowWidth(Detach(desktopCopy)), background, $"55-connect-desktop-copy-{theme}.png");
             connect.RunAsync().GetAwaiter().GetResult(); // the fake answers at once, on this thread
             Assert.Equal(["--version", "plugin install sticky-usage --marketplace mohammad-k-shah/stickyAIusage --json"], cli.Ran);
             Assert.Equal(ConnectFlow.InstalledWaiting, waiting.StatusText.Text);

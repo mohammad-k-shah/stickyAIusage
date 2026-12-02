@@ -339,10 +339,11 @@ plugin makes no network requests at all.
 the Code tab of Claude Desktop and the VS Code extension. Plugins don't load in Claude Desktop's WSL sessions, and a
 Claude Code inside WSL keeps its files in Linux, where the Windows widget doesn't look.
 
-**Enterprise monthly caps?** Shown as dollars and a percentage of the cap. The plugin carries a gateway's spend limit
-as a percentage only; for a monthly cap in dollars (and credits), choose **Legacy** in Settings → Usage source.
+**Enterprise monthly caps?** Shown as dollars and a percentage of the cap. Claude Code reports no 5-hour or weekly
+limits for most Enterprise and API-key sign-ins, so the plugin alone has nothing to show there: choose **Automatic** in
+Settings → Usage source, which reads the monthly cap (in dollars, with credits) from Claude's usage service.
 
-**Why is the Windows download large?** The standard download brings its own .NET runtime (about 66 MB zipped), so it
+**Why is the Windows download large?** The standard download brings its own .NET runtime (about 70 MB zipped), so it
 runs on any Windows 11. With the .NET 10 Desktop Runtime installed, `StickyAIusage-win-x64-small.zip` is the same app
 under 1 MB.
 
@@ -413,7 +414,7 @@ same *"Windows protected your PC"* step applies. It won't update or remove a cop
 tray first. Removing it asks whether to delete your settings too.
 
 Already have the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)? Each release also has
-`StickyAIusage-win-x64-small.zip`: the same Windows app at well under 1 MB instead of about 66 MB. To check a
+`StickyAIusage-win-x64-small.zip`: the same Windows app at well under 1 MB instead of about 70 MB. To check a
 download by hand, compare `Get-FileHash <file>` (Windows) or `shasum -a 256 <file>` (macOS) with the release's
 `checksums.txt`, or run `gh attestation verify <file> --repo mohammad-k-shah/stickyAIusage` (GitHub CLI). To see that
 a copy starts on your computer without changing anything: `.\StickyAIusage.exe --self-test | Out-Host` (PowerShell)
@@ -559,9 +560,9 @@ per source, with its trust level and its off switch.
   git; it sends nothing. Its settings, alerts and log live in a temporary folder that is deleted when it exits.
 - **Connect → Run it for me** (only when you click it, with the command shown first) runs Claude Code's own command
   line: `claude --version`, then `claude plugin install sticky-usage --marketplace mohammad-k-shah/stickyAIusage` (or the
-  two-step form on an older Claude Code). Claude Code fetches the plugin from GitHub and records it in its own settings,
-  as it does when you type the command; no model is called. The widget starts no other program for this, and never
-  without a click.
+  two-step form on an older Claude Code). Without `claude` on the computer it uses the Claude Code inside Claude Desktop.
+  Claude Code fetches the plugin from GitHub and records it in its own settings, as it does when you type the command;
+  no model is called. The widget starts no other program for this, and never without a click.
 - **Docking in the Windows taskbar** reads where the taskbar, its tray and its app buttons are (their positions only,
   through Windows' own window and UI Automation interfaces) when it starts and when the taskbar changes, and asks
   Windows whether a full-screen app or a presentation is running. Nothing is stored or sent.
@@ -599,7 +600,8 @@ per source, with its trust level and its off switch.
 |---|---|
 | Something isn't working | Settings → **Health**: every check, what's wrong and one button for the next step. **Copy report** for a bug report. |
 | **Sign in to Claude** | Your Claude sign-in expired (Automatic and Legacy). Run `claude auth login` — the flyout copies the command for you, and on Windows **Sign in** opens a terminal with it — or `/login` inside Claude Code. The widget picks it up. |
-| **Waiting for Claude Code** | No plugin numbers yet. Click **Connect…** in the panel to install the [plugin](#-numbers-straight-from-claude-code-plugin) (or copy the install command) and send Claude Code one message. For a monthly spend cap, choose **Legacy** in Settings → Usage source. |
+| **Waiting for Claude Code** | No plugin numbers yet. Click **Connect…** in the panel to install the [plugin](#-numbers-straight-from-claude-code-plugin) (or copy the install command), then send Claude Code any message: the limits come with its answer. If Claude Code was already open, start a new session first. |
+| **No plan limits** | Claude Code answers but reports no 5-hour or weekly limits for your account, as with most Enterprise and API-key sign-ins. For a monthly spend cap, choose **Automatic** in Settings → Usage source. |
 | **Usage unavailable** | Click it: the panel says why and offers the next step (Settings → Health, or Settings when plan limits are turned off). In Automatic or Legacy, Claude's usage service couldn't be reached; it keeps retrying on its own. |
 | `As of: 12m ago` | The plugin's numbers are from Claude Code's last turn. They move again with the next one. |
 | `Updated: 12m ago` | Usage checks are being throttled or failing; the panel's first line says so. It resumes by itself. |

@@ -62,8 +62,10 @@ public sealed record HealthLine(UsageHealth Health, string Detail, HealthAction 
                 {
                     AppServices.UsageOffDetail => new HealthLine(health, usage.StatusDetail, HealthAction.OpenSettings),
                     // Not a failure: the limits come with Claude Code's next response.
-                    ClaudeFeedUsageSource.NoLimitsDetail or ClaudeFeedUsageSource.WaitingDetail =>
+                    ClaudeFeedUsageSource.WaitingDetail or ClaudeFeedUsageSource.FirstAnswerDetail =>
                         new HealthLine(health, usage.StatusDetail, HealthAction.None),
+                    // An account without plan limits: Settings has the source that reads its monthly cap.
+                    ClaudeFeedUsageSource.NoLimitsDetail => new HealthLine(health, usage.StatusDetail, HealthAction.OpenSettings),
                     ClaudeOAuthUsageSource.TokenExpiredDetail => new HealthLine(health, usage.StatusDetail, HealthAction.OpenSettings),
                     _ => new HealthLine(health, FailedDetail, HealthAction.OpenHealth)
                 };

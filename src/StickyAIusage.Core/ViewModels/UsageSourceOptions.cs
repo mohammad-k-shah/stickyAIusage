@@ -32,10 +32,11 @@ public static class UsageSourceOptions
     public static IReadOnlyList<UsageSourceOption> All { get; } =
     [
         new(ClaudeSourceMode.Feed, "Plugin",
-            "Official. Your limits as Claude Code reports them, through the Claude Code plugin after each turn. " +
-            "No network requests, and your sign-in is never read.", null),
+            "Official. Your limits as Claude Code reports them (Pro and Max plans), through the Claude Code plugin after " +
+            "each turn. No network requests, and your sign-in is never read.", null),
         new(ClaudeSourceMode.Auto, "Automatic",
-            "The plugin while it has current numbers; otherwise Claude's usage service.", UnofficialWarning),
+            "The plugin while it has current numbers; otherwise Claude's usage service, which also has monthly spend " +
+            "caps (Enterprise).", UnofficialWarning),
         new(ClaudeSourceMode.Legacy, "Legacy",
             "Claude's usage service only, as before the plugin. It also has monthly spend caps in dollars and " +
             "credits, which the plugin doesn't carry.", UnofficialWarning),

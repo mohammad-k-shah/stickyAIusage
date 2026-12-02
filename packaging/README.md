@@ -5,7 +5,7 @@ workflow (`.github/workflows/release.yml`) publishes for a tag:
 
 | Release file | What | Used by |
 |---|---|---|
-| `StickyAIusage-win-x64.zip` | `StickyAIusage.exe` alone: self-contained single file, needs no .NET install (about 66 MB) | `scripts/install.ps1`, Scoop, manual download |
+| `StickyAIusage-win-x64.zip` | `StickyAIusage.exe` alone: self-contained single file, needs no .NET install (about 70 MB) | `scripts/install.ps1`, Scoop, manual download |
 | `StickyAIusage-win-x64-small.zip` | the same exe, framework-dependent: needs the .NET 10 Desktop Runtime (well under 1 MB) | manual download |
 | `StickyAIusage-mac-apple-silicon.zip`, `StickyAIusage-mac-intel.zip` | `Sticky AI Usage.app`, ad-hoc signed | `scripts/install.sh`, manual download |
 | `checksums.txt` | SHA-256 of every zip, in `sha256sum`'s format | both scripts (they refuse a download that differs), people checking by hand |

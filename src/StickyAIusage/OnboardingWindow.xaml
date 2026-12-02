@@ -105,8 +105,11 @@
                          Background="{DynamicResource InputBrush}" Foreground="{DynamicResource TextSecondaryBrush}"
                          BorderBrush="{DynamicResource SubtleBorderBrush}" Padding="6" Visibility="Collapsed"
                          AutomationProperties.Name="What Claude Code printed" />
-                <Button x:Name="LegacyLinkButton" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,12,0,0"
-                        Click="LegacyLink_Click" />
+                <!-- Underlined in the accent color: it must read as a link (a grey line was taken for plain text). -->
+                <Button x:Name="LegacyLinkButton" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="-2,12,0,0"
+                        Padding="2,1" Click="LegacyLink_Click">
+                    <TextBlock x:Name="LegacyLinkText" TextDecorations="Underline" Foreground="{DynamicResource AccentBrush}" />
+                </Button>
                 <Border x:Name="LegacyPanel" Margin="0,8,0,0" Style="{StaticResource Card}" Padding="14,10" Visibility="Collapsed">
                     <StackPanel>
                         <TextBlock x:Name="LegacyWarningText" Style="{StaticResource Body}" FontSize="12"

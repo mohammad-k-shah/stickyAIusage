@@ -349,7 +349,12 @@ public sealed class WidgetViewModel
                     state = UsageState.Unavailable;
                     // Nothing failed while the plugin's feed is still empty:
                     // say what the widget waits for (the flyout says how).
-                    primary = usage.StatusDetail == ClaudeFeedUsageSource.WaitingDetail ? WaitingText : "Usage unavailable";
+                    primary = usage.StatusDetail switch
+                    {
+                        ClaudeFeedUsageSource.WaitingDetail or ClaudeFeedUsageSource.FirstAnswerDetail => WaitingText,
+                        ClaudeFeedUsageSource.NoLimitsDetail => NoPlanLimitsText,
+                        _ => "Usage unavailable"
+                    };
                     // The flyout says why, with the one thing to do about it (Health).
                     tooltip = usage.StatusDetail ?? "Couldn't read your usage. Click for the reason.";
                 }
@@ -422,8 +427,11 @@ public sealed class WidgetViewModel
         };
     }
 
-    /// <summary>The pill while the plugin's feed has no record yet.</summary>
+    /// <summary>The pill while the plugin's feed has no limits yet.</summary>
     public const string WaitingText = "Waiting for Claude Code";
+
+    /// <summary>The pill when Claude Code answers but reports no limits for the account.</summary>
+    public const string NoPlanLimitsText = "No plan limits";
 
     /// <summary>At most one note, the most pressing first: a sign-in to
     /// renew (the numbers are frozen until then), then the plugin to install

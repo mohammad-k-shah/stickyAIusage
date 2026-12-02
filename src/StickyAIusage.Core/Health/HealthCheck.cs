@@ -102,7 +102,12 @@ public static class HealthCheck
         "The plugin is installed, but Claude Code hasn't run it yet: start a new Claude Code session and send any message. " +
         "If nothing arrives, your organization may not allow user plugins; legacy mode is available (Settings → Usage source).";
 
-    public const string NoLimitsDetail = "No limits yet: send any message in Claude Code.";
+    public const string NoLimitsDetail =
+        "No limits yet: send any message in Claude Code (if it was already open, start a new session first).";
+
+    public const string AccountWithoutLimitsDetail =
+        "Claude Code reports no 5-hour or weekly limits for this account, as with most Enterprise and API-key sign-ins. " +
+        "For a monthly spend cap, choose Automatic.";
 
     /// <summary>The items in the order Settings lists them.</summary>
     public static IReadOnlyList<HealthItem> Build(HealthFacts facts) =>
@@ -190,11 +195,16 @@ public static class HealthCheck
                     $"Your Claude sign-in has expired: run {SignInCommand} in a terminal, or /login inside Claude Code.",
                     HealthActionIds.CopySignIn, "Copy command");
             case UsageHealth.Unavailable:
-                return usage.StatusDetail is ClaudeFeedUsageSource.WaitingDetail or ClaudeFeedUsageSource.NoLimitsDetail
-                    ? new("limits", title, HealthStatus.Warn, NoLimitsDetail)
-                    : new("limits", title, HealthStatus.Fail,
+                return usage.StatusDetail switch
+                {
+                    ClaudeFeedUsageSource.WaitingDetail or ClaudeFeedUsageSource.FirstAnswerDetail =>
+                        new("limits", title, HealthStatus.Warn, NoLimitsDetail),
+                    ClaudeFeedUsageSource.NoLimitsDetail =>
+                        new("limits", title, HealthStatus.Warn, AccountWithoutLimitsDetail, HealthActionIds.OpenUsageSource, "Usage source"),
+                    _ => new("limits", title, HealthStatus.Fail,
                         "Couldn't read your usage. The log has the reason: diagnostics.log in the log folder.",
-                        HealthActionIds.OpenLogFolder, "Open log folder");
+                        HealthActionIds.OpenLogFolder, "Open log folder")
+                };
             case UsageHealth.Stale when usage.StatusDetail == ClaudeOAuthUsageSource.TokenExpiredDetail:
                 return new("limits", title, HealthStatus.Warn,
                     $"{Numbers(reading)} from {source}, last updated {ago}. {usage.StatusDetail}",

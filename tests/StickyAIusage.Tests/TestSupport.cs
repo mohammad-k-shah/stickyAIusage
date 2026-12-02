@@ -14,6 +14,12 @@ internal static class TestIsolation
         var root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "stickyaiusage-tests");
         Environment.SetEnvironmentVariable(AppPaths.DataDirectoryVariable, System.IO.Path.Combine(root, "data"));
         Environment.SetEnvironmentVariable(AppPaths.FeedDirectoryVariable, System.IO.Path.Combine(root, "feed"));
+        // Claude Code's and Codex's folders too: what is installed on the developer's machine (the plugin,
+        // a Codex session) must never change a result. Tests that need them make their own.
+        // (The app honours CLAUDE_CONFIG_DIR only for an existing folder: it falls back to ~/.claude otherwise.)
+        var claudeHome = Directory.CreateDirectory(System.IO.Path.Combine(root, "claude-home")).FullName;
+        Environment.SetEnvironmentVariable(AppPaths.ClaudeConfigVariable, claudeHome);
+        Environment.SetEnvironmentVariable(AppPaths.CodexHomeVariable, System.IO.Path.Combine(root, "codex-home"));
         DiagnosticLog.PathOverride = System.IO.Path.Combine(root, "diagnostics.log");
         // Times of day follow the OS format; the expected texts and the
         // screenshots are written for a 12-hour English clock.

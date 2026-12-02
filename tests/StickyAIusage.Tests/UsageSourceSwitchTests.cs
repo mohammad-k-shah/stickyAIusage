@@ -405,15 +405,16 @@ public class FlyoutNoticeTests
     }
 
     [Theory]
-    [InlineData(ClaudeFeedUsageSource.NoLimitsDetail)]
-    [InlineData(AppServices.UsageOffDetail)]
-    [InlineData(null)]
-    public void Other_empty_readings_have_no_notice(string? detail)
+    [InlineData(ClaudeFeedUsageSource.NoLimitsDetail, WidgetViewModel.NoPlanLimitsText)]
+    [InlineData(ClaudeFeedUsageSource.FirstAnswerDetail, WidgetViewModel.WaitingText)]
+    [InlineData(AppServices.UsageOffDetail, "Usage unavailable")]
+    [InlineData(null, "Usage unavailable")]
+    public void Other_empty_readings_have_no_notice(string? detail, string pill)
     {
         var view = View(new UsageSnapshot { IsStale = true, FetchedAt = Now, StatusDetail = detail });
 
         Assert.Null(view.Notice);
-        Assert.Equal("Usage unavailable", view.PrimaryText);
+        Assert.Equal(pill, view.PrimaryText);
     }
 
     [Fact]

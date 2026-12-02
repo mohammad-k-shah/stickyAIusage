@@ -952,8 +952,12 @@ public class ScreenshotTests
                 Assert.Equal(step > 1, window.BackButton.IsVisible);
                 if (step == 2)
                 {
+                    // No Claude Code: the window says so and opens the usage service's panel; the link reads as one.
                     Assert.False(window.RunButton.IsEnabled);
-                    Assert.StartsWith(Onboarding.NoCliHint, window.CopyHintText.Text);
+                    Assert.Equal(Onboarding.NoCliHint, window.CopyHintText.Text);
+                    Assert.True(window.LegacyPanel.IsVisible);
+                    Assert.Equal(Onboarding.LegacyLink, window.LegacyLinkText.Text);
+                    Assert.Contains(window.LegacyLinkText.TextDecorations!, d => d.Location == Avalonia.Media.TextDecorationLocation.Underline);
                     Assert.Equal(PluginInstaller.ShellCommand(PluginInstaller.DefaultSource), window.CommandText.Text);
                 }
                 if (step == 3)

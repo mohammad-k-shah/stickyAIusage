@@ -260,7 +260,8 @@ public class HealthLineTests
         { "plan sign-in", Plan(stale: true) with { RequiresReauth = true }, null, null, true },
         { "unknown sign-in", NoReading(null) with { RequiresReauth = true }, null, null, true },
         { "unknown waiting for the plugin", NoReading(ClaudeFeedUsageSource.WaitingDetail), null, null, true },
-        { "unknown no limits yet", NoReading(ClaudeFeedUsageSource.NoLimitsDetail), UsageHealth.Unavailable, HealthAction.None, false },
+        { "unknown waiting for the first answer", NoReading(ClaudeFeedUsageSource.FirstAnswerDetail), UsageHealth.Unavailable, HealthAction.None, false },
+        { "unknown account without plan limits", NoReading(ClaudeFeedUsageSource.NoLimitsDetail), UsageHealth.Unavailable, HealthAction.OpenSettings, false },
         { "unknown usage off", NoReading(AppServices.UsageOffDetail), UsageHealth.Unavailable, HealthAction.OpenSettings, false },
         { "unknown failed", NoReading(null), UsageHealth.Unavailable, HealthAction.OpenHealth, false }
     };

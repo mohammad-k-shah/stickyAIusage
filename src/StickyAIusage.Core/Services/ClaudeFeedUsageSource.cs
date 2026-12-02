@@ -39,11 +39,24 @@ public sealed class ClaudeFeedUsageSource : IClaudeUsageSource, IDisposable
     /// as "as of 12m ago - updates while Claude Code is active".</summary>
     public static readonly TimeSpan LiveFor = TimeSpan.FromMinutes(3);
 
+    /// <summary>No plugin here yet: nothing in the feed folder, not even its marker.</summary>
     public const string WaitingDetail =
         "Waiting for Claude Code. Install the Sticky AI Usage plugin in Claude Code, then send it one message.";
 
+    /// <summary>The plugin is installed, but no answer of Claude Code's has brought the limits yet: a
+    /// session opened before the install hasn't loaded the plugin, or nothing was sent since.</summary>
+    public const string FirstAnswerDetail =
+        "The plugin is installed. Send Claude Code any message: your limits arrive with its answer. " +
+        "If Claude Code was already open, start a new session first.";
+
+    /// <summary>Claude Code answers but reports no limits: an account without 5-hour or weekly windows.</summary>
     public const string NoLimitsDetail =
-        "Claude Code reports no plan limits yet. They appear after its next response (Pro and Max plans).";
+        "Claude Code reports no 5-hour or weekly limits for this account, as with most Enterprise and API-key sign-ins. " +
+        "For a monthly spend cap, choose Automatic in Settings → Usage source.";
+
+    /// <summary>How long after an answer without limits the account counts as having none (a
+    /// Pro or Max answer brings its limits within the same turn).</summary>
+    public static readonly TimeSpan NoLimitsAfter = TimeSpan.FromMinutes(2);
 
     internal const int ParseRetries = 3;
     internal static readonly TimeSpan ParseRetryDelay = TimeSpan.FromMilliseconds(100);
@@ -128,7 +141,7 @@ public sealed class ClaudeFeedUsageSource : IClaudeUsageSource, IDisposable
                 .OrderByDescending(s => s.ObservedAt).ToList();
             Sessions = sessions;
             CleanUpIfDue(now);
-            return BuildSnapshot(sessions, now);
+            return BuildSnapshot(sessions, now, PluginSeen);
         }
         finally
         {
@@ -323,17 +336,22 @@ public sealed class ClaudeFeedUsageSource : IClaudeUsageSource, IDisposable
     }
 
     /// <summary>The snapshot the layouts read, from the session records.</summary>
-    internal static UsageSnapshot BuildSnapshot(IReadOnlyList<FeedSession> sessions, DateTimeOffset now)
+    /// <param name="pluginSeen">The plugin's marker is in the folder: it is installed, even before a record.</param>
+    internal static UsageSnapshot BuildSnapshot(IReadOnlyList<FeedSession> sessions, DateTimeOffset now, bool pluginSeen = false)
     {
         if (sessions.Count == 0)
-            return new UsageSnapshot { IsStale = true, FetchedAt = now, StatusDetail = WaitingDetail };
+            return new UsageSnapshot { IsStale = true, FetchedAt = now, StatusDetail = pluginSeen ? FirstAnswerDetail : WaitingDetail };
 
         var withLimits = sessions.Where(s => s.RateLimits is { Count: > 0 })
             .MaxBy(s => s.RateLimitsAt ?? s.ObservedAt);
         if (withLimits is null)
         {
             var newest = sessions.Max(s => s.ObservedAt);
-            return new UsageSnapshot { IsStale = true, FetchedAt = newest > now ? now : newest, StatusDetail = NoLimitsDetail };
+            // An answer came (it stamps RateLimitsAt) without limits, a while ago: the account has none. Before
+            // that, or right after an answer, the limits may still be on their way.
+            var answeredAt = sessions.Max(s => s.RateLimitsAt);
+            var detail = answeredAt is { } answered && now - answered >= NoLimitsAfter ? NoLimitsDetail : FirstAnswerDetail;
+            return new UsageSnapshot { IsStale = true, FetchedAt = newest > now ? now : newest, StatusDetail = detail };
         }
 
         // Ages are measured on the widget's clock; a record from a clock that

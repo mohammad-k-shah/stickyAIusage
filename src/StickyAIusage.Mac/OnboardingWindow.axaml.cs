@@ -62,7 +62,9 @@ public partial class OnboardingWindow : Window
         CommandText.Text = connect.ShellCommand;
         RunButton.Content = Onboarding.RunLabel;
         CopyButton.Content = Onboarding.CopyLabel;
-        LegacyLinkButton.Content = Onboarding.LegacyLink;
+        LegacyLinkText.Text = Onboarding.LegacyLink;
+        AutomationProperties.SetName(LegacyLinkButton, Onboarding.LegacyLink);
+        LegacyPanel.IsVisible = Onboarding.LegacyPanelOpens(connect);
         LegacyWarningText.Text = UsageSourceOptions.UnofficialWarning;
         LegacyButton.Content = Onboarding.LegacyButton;
         LegacyChosenText.Text = Onboarding.LegacyChosen;
@@ -104,14 +106,15 @@ public partial class OnboardingWindow : Window
     {
         var view = Connect.View;
         RunButton.IsEnabled = view.CanRun && Connect.HasCli;
-        ToolTip.SetTip(RunButton, Connect.HasCli ? $"Runs {Connect.ShellCommand}" : Onboarding.NoCliHint);
+        ToolTip.SetTip(RunButton, Onboarding.RunTooltip(Connect));
         ToolTip.SetShowOnDisabled(RunButton, true);
-        CopyHintText.Text = Connect.HasCli ? Onboarding.CopyHint(Connect.Source) : Onboarding.NoCliHint + " " + Onboarding.CopyHint(Connect.Source);
+        CopyHintText.Text = Onboarding.ConnectHint(Connect);
         StatusBorder.IsVisible = view.Phase != ConnectPhase.Ready;
         StatusText.Text = view.Status;
         StatusDot.Fill = ThemeService.Resource<IBrush>(view.Phase switch
         {
-            ConnectPhase.Connected or ConnectPhase.ConnectedNoNumbers => "GoodBrush",
+            // Installed but no numbers yet is still waiting: amber until the limits arrive.
+            ConnectPhase.Connected => "GoodBrush",
             ConnectPhase.Failed => "DangerBrush",
             _ => "WarnBrush"
         });

@@ -219,15 +219,70 @@ public class ClaudeFeedUsageSourceTests : IDisposable
     }
 
     [Fact]
-    public async Task Without_any_limits_the_reading_is_empty_and_says_why()
+    public async Task A_session_that_has_not_answered_yet_waits_for_its_first_answer()
     {
-        WriteRecord("api-key-user", Written, rateLimitsAt: null, fiveHour: null);
+        // The plugin loaded into a session (its start writes a record), but nothing was sent since.
+        WriteRecord("just-loaded", Written, rateLimitsAt: null, fiveHour: null);
 
         var snapshot = await Source().TryGetAsync(default);
 
         Assert.False(snapshot!.HasReading);
         Assert.True(snapshot.IsStale);
-        Assert.Equal(ClaudeFeedUsageSource.NoLimitsDetail, snapshot.StatusDetail);
+        Assert.Equal(ClaudeFeedUsageSource.FirstAnswerDetail, snapshot.StatusDetail);
+        var view = WidgetViewModel.From(snapshot with { SourceId = ClaudeFeedUsageSource.Id }, null, new AppSettings(), _now);
+        Assert.Equal(WidgetViewModel.WaitingText, view.PrimaryText);
+        Assert.Null(view.Notice); // installed: no "install the plugin" note
+    }
+
+    [Fact]
+    public async Task Installed_but_without_a_session_record_yet_it_waits_for_the_first_answer_not_for_an_install()
+    {
+        // Claude Code's own install run writes the marker; the sessions already open haven't loaded the plugin.
+        Directory.CreateDirectory(Feed);
+        File.WriteAllText(Path.Combine(Feed, ClaudeFeedUsageSource.MarkerFileName), """{"schema":1,"pluginVersion":"2.3.1"}""");
+
+        var snapshot = await Source().TryGetAsync(default);
+
+        Assert.Equal(ClaudeFeedUsageSource.FirstAnswerDetail, snapshot!.StatusDetail);
+        var view = WidgetViewModel.From(snapshot with { SourceId = ClaudeFeedUsageSource.Id }, null, new AppSettings(), _now);
+        Assert.Equal(WidgetViewModel.WaitingText, view.PrimaryText);
+        Assert.Null(view.Notice);
+        Assert.Equal(HealthAction.None, view.Health!.Action);
+    }
+
+    [Fact]
+    public async Task Answers_without_limits_mean_the_account_has_none_after_a_grace_period()
+    {
+        // An Enterprise or API-key account: Claude Code answered (RateLimitsAt) but reported no limits.
+        WriteRecord("enterprise-user", Written, rateLimitsAt: Written, fiveHour: null);
+
+        _now = Written + ClaudeFeedUsageSource.NoLimitsAfter - TimeSpan.FromSeconds(1);
+        var soon = await Source().TryGetAsync(default);
+        _now = Written + ClaudeFeedUsageSource.NoLimitsAfter;
+        var later = await Source().TryGetAsync(default);
+
+        // Right after an answer the limits may still be on their way.
+        Assert.Equal(ClaudeFeedUsageSource.FirstAnswerDetail, soon!.StatusDetail);
+        Assert.Equal(ClaudeFeedUsageSource.NoLimitsDetail, later!.StatusDetail);
+        Assert.False(later.HasReading);
+        var view = WidgetViewModel.From(later with { SourceId = ClaudeFeedUsageSource.Id }, null, new AppSettings(), _now);
+        Assert.Equal(WidgetViewModel.NoPlanLimitsText, view.PrimaryText);
+        Assert.Equal(ClaudeFeedUsageSource.NoLimitsDetail, view.UsageTooltip);
+        // The panel's one next step: Settings, where Automatic reads the monthly cap.
+        Assert.Equal((ClaudeFeedUsageSource.NoLimitsDetail, HealthAction.OpenSettings), (view.Health!.Detail, view.Health.Action));
+    }
+
+    [Fact]
+    public async Task One_session_with_limits_is_enough_even_when_others_have_none()
+    {
+        WriteRecord("enterprise-like", Written.AddMinutes(-30), rateLimitsAt: Written.AddMinutes(-30), fiveHour: null);
+        WriteRecord("pro", Written, rateLimitsAt: Written, fiveHour: 41);
+        _now = Written.AddMinutes(10);
+
+        var snapshot = await Source().TryGetAsync(default);
+
+        Assert.True(snapshot!.HasReading);
+        Assert.Equal(41, snapshot.FiveHourUtilizationPercent);
     }
 
     [Fact]
@@ -291,9 +346,13 @@ public class ClaudeFeedUsageSourceTests : IDisposable
         File.WriteAllText(Path.Combine(Feed, "plugin.json"), "{\"schema\":1,\"pluginVersion\":\"2.0.0\"}");
         File.WriteAllText(Path.Combine(Feed, "notes.txt"), "hello");
 
-        var snapshot = await Source().TryGetAsync(default);
+        var source = Source();
+        var snapshot = await source.TryGetAsync(default);
 
-        Assert.Equal(ClaudeFeedUsageSource.WaitingDetail, snapshot!.StatusDetail);
+        // Neither is a session record: no reading, and no session; the marker says the plugin is installed.
+        Assert.Empty(source.Sessions);
+        Assert.False(snapshot!.HasReading);
+        Assert.Equal(ClaudeFeedUsageSource.FirstAnswerDetail, snapshot.StatusDetail);
     }
 
     [Fact]

@@ -121,8 +121,9 @@ any copy in Applications.
   sends nothing. **Copy report** puts the checks on your clipboard with your home folder written as `~`.
 - **Connect → Run it for me** runs only when you click it, after showing the command: Claude Code's own
   `claude --version`, then `claude plugin install sticky-usage --marketplace mohammad-k-shah/stickyAIusage` (or the
-  two-step form an older Claude Code needs). To find `claude` it looks on your `PATH` and where Claude Code's
-  installers put it. Claude Code then downloads the plugin from GitHub and records it in its own settings, as when
+  two-step form an older Claude Code needs). To find `claude` it looks on your `PATH`, where Claude Code's
+  installers put it, and then at the copy of Claude Code that Claude Desktop keeps for its Code tab (the newest one in
+  its `claude-code` folder). Claude Code then downloads the plugin from GitHub and records it in its own settings, as when
   you type the command. No model is called.
 - **Sign in** (Windows, Automatic and Legacy, when your sign-in expired) opens a terminal with `claude auth login`
   when you click it.

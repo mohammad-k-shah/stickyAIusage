@@ -15,6 +15,10 @@ internal static class TestIsolation
         var root = Path.Combine(Path.GetTempPath(), "stickyaiusage-uitests");
         Environment.SetEnvironmentVariable(AppPaths.DataDirectoryVariable, Path.Combine(root, "data"));
         Environment.SetEnvironmentVariable(AppPaths.FeedDirectoryVariable, Path.Combine(root, "feed"));
+        // Claude Code's and Codex's folders too: nothing installed on the developer's machine changes a screen.
+        // (The app honours CLAUDE_CONFIG_DIR only for an existing folder.)
+        Environment.SetEnvironmentVariable(AppPaths.ClaudeConfigVariable, Directory.CreateDirectory(Path.Combine(root, "claude-home")).FullName);
+        Environment.SetEnvironmentVariable(AppPaths.CodexHomeVariable, Path.Combine(root, "codex-home"));
         // Times of day follow the OS format; the expected texts and the
         // screenshots are written for a 12-hour English clock.
         System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");

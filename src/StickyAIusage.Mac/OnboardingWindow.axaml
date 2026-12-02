@@ -94,7 +94,11 @@
                 <TextBox x:Name="OutputBox" Margin="0,8,0,0" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="120"
                          FontFamily="{StaticResource MonoFont}" FontSize="11" IsVisible="False"
                          AutomationProperties.Name="What Claude Code printed" />
-                <Button x:Name="LegacyLinkButton" Classes="link" HorizontalAlignment="Left" Margin="0,12,0,0" Click="LegacyLink_Click" />
+                <!-- Underlined in the accent color: it must read as a link (a grey line was taken for plain text). -->
+                <Button x:Name="LegacyLinkButton" Classes="link" HorizontalAlignment="Left" Margin="-2,12,0,0" Padding="2,1"
+                        Click="LegacyLink_Click">
+                    <TextBlock x:Name="LegacyLinkText" TextDecorations="Underline" Foreground="{DynamicResource AccentBrush}" />
+                </Button>
                 <Border x:Name="LegacyPanel" Margin="0,8,0,0" Classes="card" Padding="14,10" IsVisible="False">
                     <StackPanel>
                         <TextBlock x:Name="LegacyWarningText" Classes="body" FontSize="12" Foreground="{DynamicResource CautionBrush}" />

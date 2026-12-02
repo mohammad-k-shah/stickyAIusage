@@ -106,7 +106,42 @@ public static class Onboarding
         $"instead, to paste into a Claude Code session. In Claude Desktop's Code tab: + next to the prompt box, " +
         $"then Plugins, Add marketplace {source}, then Add plugin.";
 
-    public const string NoCliHint = "Claude Code's command line wasn't found here: use Copy for Claude Code instead.";
+    /// <summary>No Claude Code at all, neither on PATH nor inside Claude Desktop: neither button can
+    /// work, so the window says so and opens the way that can (found 2026-12-01 with a new user, who
+    /// saw only commands to copy and a grey line nobody took for a link).</summary>
+    public const string NoCliHint =
+        "Claude Code wasn't found on this computer, so the plugin can't be installed from here. " +
+        "Use legacy mode instead (just below: it reads your plan limits from Claude's usage service), or install Claude Code " +
+        "or Claude Desktop, " +
+        "open it once, and come back through Settings → Health → Connect.";
+
+    /// <summary>Run it for me's tooltip when Claude Code wasn't found.</summary>
+    public const string NoCliTooltip = "Claude Code wasn't found on this computer.";
+
+    /// <summary>"Run it for me" will use Claude Desktop's own copy: the terminal line above isn't
+    /// something this person can run, and the Code tab is where the numbers come from.</summary>
+    public static string DesktopCopyHint(string source) =>
+        "Run it for me uses the Claude Code inside Claude Desktop. Afterwards, start a new session in Claude Desktop's " +
+        $"Code tab and send any message. By hand instead: + next to the prompt box, then Plugins, Add marketplace {source}, " +
+        "then Add plugin.";
+
+    public const string DesktopCopyTooltip = "Installs the plugin with the Claude Code inside Claude Desktop.";
+
+    /// <summary>The line under the Connect buttons, for what was found on this computer.</summary>
+    public static string ConnectHint(ConnectSession connect) =>
+        !connect.HasCli ? NoCliHint
+        : connect.UsesDesktopCopy ? DesktopCopyHint(connect.Source)
+        : CopyHint(connect.Source);
+
+    /// <summary>Run it for me's tooltip, for what was found on this computer.</summary>
+    public static string RunTooltip(ConnectSession connect) =>
+        !connect.HasCli ? NoCliTooltip
+        : connect.UsesDesktopCopy ? DesktopCopyTooltip
+        : $"Runs {connect.ShellCommand}";
+
+    /// <summary>The usage-service panel starts open when the plugin can't be installed from here:
+    /// it is then the one way to numbers, and must not hide behind a link.</summary>
+    public static bool LegacyPanelOpens(ConnectSession connect) => !connect.HasCli;
 
     public const string LegacyLink = "Use legacy mode instead (unofficial)";
     public const string LegacyButton = "Use legacy mode";
@@ -173,8 +208,11 @@ public static class ConnectFlow
     public const string CopiedWaiting =
         "Copied. Paste it into Claude Code and send any message there. Waiting for Claude Code…";
 
+    /// <summary>The plugin is installed and Claude Code has loaded it once (its marker is there), but no
+    /// limits have arrived: they come with an answer in a session that has the plugin.</summary>
     public const string ConnectedNoNumbersStatus =
-        "Connected to Claude Code. Your limits come with its next answer.";
+        "Installed. Now send Claude Code any message (if it was already open, start a new session first): your limits " +
+        "appear here with its answer.";
 
     /// <param name="installing">"Run it for me" is under way.</param>
     /// <param name="result">The last install's result; null: none ran.</param>

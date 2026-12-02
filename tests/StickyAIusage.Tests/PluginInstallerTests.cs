@@ -68,6 +68,65 @@ public class PluginInstallerTests
     }
 
     [Fact]
+    public void Without_claude_on_path_the_copy_inside_claude_desktop_is_found_newest_first()
+    {
+        const string home = @"C:\Users\pat";
+        string? Env(string name) => name switch
+        {
+            "PATH" => @"C:\Windows\system32",
+            "LOCALAPPDATA" => @"C:\Users\pat\AppData\Local",
+            "APPDATA" => @"C:\Users\pat\AppData\Roaming",
+            _ => null
+        };
+        const string store = @"C:\Users\pat\AppData\Local\Claude-Data\anthropicpbc.claude_abc";
+        var folders = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            [@"C:\Users\pat\AppData\Local\Claude-Data"] = [store],
+            [store + @"\claude-code"] = [store + @"\claude-code\2.1.317", store + @"\claude-code\2.1.330", store + @"\claude-code\tmp"],
+            [store + @"\claude-code\2.1.317"] = [store + @"\claude-code\2.1.317\a335"],
+            [store + @"\claude-code\2.1.330"] = [store + @"\claude-code\2.1.330\9424"],
+            [store + @"\claude-code\tmp"] = [store + @"\claude-code\tmp\x"],
+        };
+        IReadOnlyList<string> Subfolders(string folder) => folders.TryGetValue(folder, out var found) ? found : [];
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            store + @"\claude-code\2.1.317\a335\claude.exe", store + @"\claude-code\2.1.330\9424\claude.exe",
+            store + @"\claude-code\tmp\x\claude.exe"
+        };
+
+        // The Windows Store app's copy, the newest version (a folder that isn't a version is no candidate).
+        var found = PluginInstaller.FindClaude(Env, files.Contains, isWindows: true, home, Subfolders);
+        Assert.Equal(store + @"\claude-code\2.1.330\9424\claude.exe", found);
+        Assert.True(PluginInstaller.IsDesktopCopy(found));
+        // Claude Code itself still wins when it is installed.
+        files.Add(@"C:\Users\pat\.local\bin\claude.exe");
+        Assert.Equal(@"C:\Users\pat\.local\bin\claude.exe", PluginInstaller.FindClaude(Env, files.Contains, isWindows: true, home, Subfolders));
+        Assert.False(PluginInstaller.IsDesktopCopy(@"C:\Users\pat\.local\bin\claude.exe"));
+        Assert.False(PluginInstaller.IsDesktopCopy(null));
+        // Without a way to list folders (or with nothing there) it stays not found.
+        Assert.Null(PluginInstaller.FindClaude(Env, store.StartsWith, isWindows: true, home));
+        Assert.Null(PluginInstaller.FindClaude(Env, _ => false, isWindows: true, home, Subfolders));
+
+        // The classic install keeps its data in %APPDATA%\Claude; the program may sit right in the version folder.
+        var classic = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            [@"C:\Users\pat\AppData\Roaming\Claude\claude-code"] = [@"C:\Users\pat\AppData\Roaming\Claude\claude-code\2.1.300"]
+        };
+        Assert.Equal(@"C:\Users\pat\AppData\Roaming\Claude\claude-code\2.1.300\claude.exe",
+            PluginInstaller.FindClaude(Env, p => p == @"C:\Users\pat\AppData\Roaming\Claude\claude-code\2.1.300\claude.exe", isWindows: true,
+                home, f => classic.TryGetValue(f, out var found) ? found : []));
+    }
+
+    [Fact]
+    public void A_mac_finds_the_copy_inside_claude_desktop_too()
+    {
+        const string root = "/Users/pat/Library/Application Support/Claude/claude-code";
+        IReadOnlyList<string> Subfolders(string folder) => folder == root ? [root + "/2.1.330"] : [];
+        Assert.Equal(root + "/2.1.330/claude",
+            PluginInstaller.FindClaude(_ => "/usr/bin:/bin", p => p == root + "/2.1.330/claude", isWindows: false, "/Users/pat", Subfolders));
+    }
+
+    [Fact]
     public void A_mac_app_from_finder_with_a_short_path_still_finds_homebrew_and_the_native_install()
     {
         const string home = "/Users/pat";

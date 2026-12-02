@@ -113,9 +113,9 @@ flowchart LR
 
 **支持 Claude Desktop、VS Code 和 WSL 吗？** 插件在所有支持插件的 Claude Code 中运行：终端、Claude Desktop 的 Code 标签页和 VS Code 扩展。插件不会在 Claude Desktop 的 WSL 会话中加载；WSL 中的 Claude Code 把文件保存在 Linux 里，Windows 小组件不会去那里读取。
 
-**企业版每月上限？** 以美元和占上限的百分比显示。插件只以百分比提供网关的消费上限；如需以美元显示的每月上限（以及额度），请在设置 → Usage source 中选择 **Legacy**。
+**企业版每月上限？** 以美元和占上限的百分比显示。对于大多数企业版和 API 密钥登录，Claude Code 不报告 5 小时或每周上限，因此仅靠插件无法显示；请在设置 → Usage source 中选择 **Automatic**，它会从 Claude 的用量服务读取每月上限（美元，含额度）。
 
-**为什么 Windows 下载包这么大？** 标准下载包自带 .NET 运行时（压缩后约 66 MB），因此在任何 Windows 11 上都能运行。如果已安装 .NET 10 Desktop Runtime，`StickyAIusage-win-x64-small.zip` 是同一个应用，不到 1 MB。
+**为什么 Windows 下载包这么大？** 标准下载包自带 .NET 运行时（压缩后约 70 MB），因此在任何 Windows 11 上都能运行。如果已安装 .NET 10 Desktop Runtime，`StickyAIusage-win-x64-small.zip` 是同一个应用，不到 1 MB。
 
 **它与 Anthropic 有关联吗？** 没有。这是一个独立的开源项目，为配合 Claude Code 使用而开发。
 

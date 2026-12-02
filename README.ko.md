@@ -113,9 +113,9 @@ flowchart LR
 
 **Claude Desktop, VS Code, WSL에서 되나요?** 플러그인은 Claude Code가 플러그인을 실행하는 모든 곳에서 동작합니다: 터미널, Claude Desktop의 Code 탭, VS Code 확장. Claude Desktop의 WSL 세션에서는 플러그인이 로드되지 않으며, WSL 안의 Claude Code는 파일을 Linux 쪽에 저장하므로 Windows 위젯은 그곳을 보지 않습니다.
 
-**Enterprise 월 한도는요?** 달러와 한도 대비 비율로 표시합니다. 플러그인은 게이트웨이의 지출 한도를 비율로만 넘기므로, 달러 단위 월 한도(와 크레딧)가 필요하면 설정 → Usage source에서 **Legacy**를 고르세요.
+**Enterprise 월 한도는요?** 달러와 한도 대비 비율로 표시합니다. 대부분의 Enterprise 및 API 키 로그인에서는 Claude Code가 5시간·주간 한도를 보고하지 않으므로 플러그인만으로는 표시할 수 없습니다. 설정 → Usage source에서 **Automatic**을 고르면 Claude의 사용량 서비스에서 월 한도(달러, 크레딧 포함)를 읽습니다.
 
-**Windows 다운로드가 왜 큰가요?** 표준 다운로드는 .NET 런타임을 포함하고 있어(압축 시 약 66 MB) 어떤 Windows 11에서도 실행됩니다. .NET 10 Desktop Runtime이 설치되어 있다면 `StickyAIusage-win-x64-small.zip`이 같은 앱이며 1 MB 미만입니다.
+**Windows 다운로드가 왜 큰가요?** 표준 다운로드는 .NET 런타임을 포함하고 있어(압축 시 약 70 MB) 어떤 Windows 11에서도 실행됩니다. .NET 10 Desktop Runtime이 설치되어 있다면 `StickyAIusage-win-x64-small.zip`이 같은 앱이며 1 MB 미만입니다.
 
 **Anthropic과 관련이 있나요?** 아니요. Claude Code와 함께 쓰도록 만든 독립 오픈 소스 프로젝트입니다.
 

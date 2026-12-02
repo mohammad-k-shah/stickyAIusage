@@ -3,10 +3,60 @@
 What changed and why. Tagged versions are published on the
 [Releases page](https://github.com/mohammad-k-shah/stickyAIusage/releases). **v1.0.0** is the first public
 release and includes everything from the 2026-09-22 section down. **v2.0.0** includes everything from the
-2026-11-14 section up; its highlights come first, and the dated sections record how it was built up.
+2026-11-14 section up to 2026-11-23; its highlights come first, and the dated sections record how it was built up.
+**v2.0.1** is the 2026-11-24 and 2026-12-02 sections.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) loosely: grouped by what it means
 for someone using the widget, not by file.
+
+---
+
+## v2.0.1 — the highlights
+
+- **Connecting the plugin says what to do next.** After the install, the welcome window no longer turns green and
+  says "Connected" before any numbers came: it stays amber and says to send Claude Code any message (in a new session
+  if Claude Code was already open). The limits arrive with that answer.
+- **"Waiting for Claude Code" instead of "Usage unavailable"** while the plugin is installed and its first numbers are
+  on their way, with the same instruction in the panel and in Settings → Health.
+- **Accounts without 5-hour or weekly limits** (most Enterprise and API-key sign-ins) now see "No plan limits" and a
+  pointer to **Automatic** in Settings → Usage source, which reads their monthly spend cap, instead of waiting forever.
+- **Works with Claude Desktop alone.** If you use Claude Code only in Claude Desktop's Code tab, "Run it for me" now
+  installs the plugin with the Claude Code inside Claude Desktop. If there is no Claude Code at all, the welcome window
+  says so and opens the legacy-mode option straight away, and its link now looks like a link.
+
+---
+
+## 2026-12-02 — connecting without a terminal
+
+### Fixed
+
+- Someone who uses Claude Code only in Claude Desktop's Code tab has no `claude` command, so "Run it for me" stayed
+  greyed out and the window offered only commands to copy. It now finds the Claude Code inside Claude Desktop, installs
+  the plugin with it, and says to send a message in the Code tab.
+- With no Claude Code on the computer at all, the welcome window says plainly that the plugin can't be installed from
+  there and opens the legacy-mode option instead of hiding it behind a link.
+- "Use legacy mode instead (unofficial)" was grey text that read as a plain sentence; it is now underlined in the
+  accent color.
+
+---
+
+## 2026-11-24 — connecting the plugin, clearer
+
+### Fixed
+
+- Right after "Run it for me", Claude Code's own install run let the welcome window show a green "Connected to Claude
+  Code. Your limits come with its next answer." long before any session had loaded the plugin; it now stays amber with
+  what to do: send Claude Code any message, in a new session if it was already open.
+- In Plugin mode, a widget whose plugin was installed but had sent no numbers yet showed "Usage unavailable" and asked
+  to install the plugin again; it now shows "Waiting for Claude Code" and says what brings the numbers.
+- An account for which Claude Code reports no limits (most Enterprise and API-key sign-ins) waited for limits that never
+  come; after two minutes without limits following an answer it now says so ("No plan limits") and the panel's button
+  opens Settings, where **Automatic** reads the monthly spend cap.
+
+### Changed
+
+- Settings → Usage source says that the plugin carries Pro and Max limits, and that Automatic also has monthly spend
+  caps.
 
 ---
 

@@ -124,9 +124,70 @@ public static class PluginInstaller
     }
 
     /// <summary>Where <c>claude</c> is: on PATH first, then where its installers
-    /// put it (a Mac app started from Finder has a short PATH). Null: not found.</summary>
+    /// put it (a Mac app started from Finder has a short PATH), then the copy
+    /// Claude Desktop keeps for its Code tab (<see cref="FindDesktopClaude"/>).
+    /// Null: not found.</summary>
     /// <param name="home">The user's home folder.</param>
-    public static string? FindClaude(Func<string, string?> environment, Func<string, bool> fileExists, bool isWindows, string home)
+    /// <param name="subfolders">A folder's subfolders (full paths; none when it is
+    /// missing or unreadable), for Claude Desktop's copy. Null: don't look there.</param>
+    public static string? FindClaude(Func<string, string?> environment, Func<string, bool> fileExists, bool isWindows, string home,
+        Func<string, IReadOnlyList<string>>? subfolders = null) =>
+        FindInstalledClaude(environment, fileExists, isWindows, home)
+        ?? (subfolders is null ? null : FindDesktopClaude(environment, fileExists, subfolders, isWindows, home));
+
+    /// <summary>The folder Claude Desktop keeps its own copy of Claude Code in, under its
+    /// data folder: <c>claude-code\&lt;version&gt;\</c>, the program there or one folder deeper.</summary>
+    public const string DesktopCopyFolder = "claude-code";
+
+    /// <summary>
+    /// Claude Desktop's own Claude Code (its Code tab), the newest version. People who only
+    /// use the Code tab have no <c>claude</c> on PATH, yet this copy signs in and installs
+    /// plugins into the same <c>~/.claude</c> the Code tab reads (found 2026-12-01: a new
+    /// user's Connect offered only commands with nowhere to run them). Its data folder:
+    /// Windows Store app <c>%LOCALAPPDATA%\Claude-Data\&lt;package&gt;</c> (checked 2026-12-01:
+    /// <c>claude-code\2.1.330\&lt;hash&gt;\claude.exe</c>), the classic Windows install
+    /// <c>%APPDATA%\Claude</c>, macOS <c>~/Library/Application Support/Claude</c>.
+    /// </summary>
+    public static string? FindDesktopClaude(Func<string, string?> environment, Func<string, bool> fileExists,
+        Func<string, IReadOnlyList<string>> subfolders, bool isWindows, string home)
+    {
+        var name = isWindows ? "claude.exe" : "claude";
+        var dataFolders = new List<string>();
+        if (isWindows)
+        {
+            if (environment("LOCALAPPDATA") is { Length: > 0 } local)
+                dataFolders.AddRange(subfolders(Join(isWindows, local, "Claude-Data")));
+            if (environment("APPDATA") is { Length: > 0 } roaming)
+                dataFolders.Add(Join(isWindows, roaming, "Claude"));
+        }
+        else
+        {
+            dataFolders.Add(Join(isWindows, home, "Library", "Application Support", "Claude"));
+        }
+
+        var candidates = new List<(Version Version, string Path)>();
+        foreach (var data in dataFolders)
+            foreach (var versionFolder in subfolders(Join(isWindows, data, DesktopCopyFolder)))
+            {
+                if (!Version.TryParse(LastSegment(versionFolder), out var version))
+                    continue;
+                var direct = Join(isWindows, versionFolder, name);
+                var path = fileExists(direct) ? direct
+                    : subfolders(versionFolder).Select(f => Join(isWindows, f, name)).FirstOrDefault(fileExists);
+                if (path is not null)
+                    candidates.Add((version, path));
+            }
+        return candidates.Count == 0 ? null : candidates.MaxBy(c => c.Version).Path;
+
+        static string LastSegment(string path) => path.TrimEnd('\\', '/').Split('\\', '/')[^1];
+    }
+
+    /// <summary>A path <see cref="FindDesktopClaude"/> found: Claude Desktop's copy, which a
+    /// terminal doesn't know as <c>claude</c>.</summary>
+    public static bool IsDesktopCopy(string? path) =>
+        path is not null && path.Split('\\', '/').Contains(DesktopCopyFolder, StringComparer.OrdinalIgnoreCase);
+
+    private static string? FindInstalledClaude(Func<string, string?> environment, Func<string, bool> fileExists, bool isWindows, string home)
     {
         string[] names = isWindows ? ["claude.exe", "claude.cmd"] : ["claude"];
         var separator = isWindows ? ';' : ':';
@@ -152,10 +213,12 @@ public static class PluginInstaller
             }
         return null;
 
-        // The target OS's separator, whatever this one is (the Mac rules are tested on Windows too).
-        string Join(params string[] parts) =>
-            string.Join(isWindows ? '\\' : '/', parts.Select((p, i) => i == 0 ? p.TrimEnd('\\', '/') : p.Trim('\\', '/')));
+        string Join(params string[] parts) => PluginInstaller.Join(isWindows, parts);
     }
+
+    /// <summary>The target OS's separator, whatever this one is (the Mac rules are tested on Windows too).</summary>
+    private static string Join(bool isWindows, params string[] parts) =>
+        string.Join(isWindows ? '\\' : '/', parts.Select((p, i) => i == 0 ? p.TrimEnd('\\', '/') : p.Trim('\\', '/')));
 
     /// <summary>What one install command's output means. Claude Code's
     /// <c>--json</c> line wins when there is one; otherwise its words and the exit code.</summary>

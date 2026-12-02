@@ -56,7 +56,9 @@ public partial class OnboardingWindow : Window
         CommandText.Text = connect.ShellCommand;
         RunButton.Content = Onboarding.RunLabel;
         CopyButton.Content = Onboarding.CopyLabel;
-        LegacyLinkButton.Content = Onboarding.LegacyLink;
+        LegacyLinkText.Text = Onboarding.LegacyLink;
+        AutomationProperties.SetName(LegacyLinkButton, Onboarding.LegacyLink);
+        LegacyPanel.Visibility = Onboarding.LegacyPanelOpens(connect) ? Visibility.Visible : Visibility.Collapsed;
         LegacyWarningText.Text = UsageSourceOptions.UnofficialWarning;
         LegacyButton.Content = Onboarding.LegacyButton;
         LegacyChosenText.Text = Onboarding.LegacyChosen;
@@ -103,14 +105,15 @@ public partial class OnboardingWindow : Window
     {
         var view = Connect.View;
         RunButton.IsEnabled = view.CanRun && Connect.HasCli;
-        RunButton.ToolTip = Connect.HasCli ? $"Runs {Connect.ShellCommand}" : Onboarding.NoCliHint;
+        RunButton.ToolTip = Onboarding.RunTooltip(Connect);
         System.Windows.Controls.ToolTipService.SetShowOnDisabled(RunButton, true);
-        CopyHintText.Text = Connect.HasCli ? Onboarding.CopyHint(Connect.Source) : Onboarding.NoCliHint + " " + Onboarding.CopyHint(Connect.Source);
+        CopyHintText.Text = Onboarding.ConnectHint(Connect);
         StatusBorder.Visibility = view.Phase == ConnectPhase.Ready ? Visibility.Collapsed : Visibility.Visible;
         StatusText.Text = view.Status;
         StatusDot.Fill = (Brush)FindResource(view.Phase switch
         {
-            ConnectPhase.Connected or ConnectPhase.ConnectedNoNumbers => "GoodBrush",
+            // Installed but no numbers yet is still waiting: amber until the limits arrive.
+            ConnectPhase.Connected => "GoodBrush",
             ConnectPhase.Failed => "DangerBrush",
             _ => "WarnBrush"
         });

@@ -113,9 +113,9 @@ flowchart LR
 
 **Claude Desktop、VS Code、WSL で使えますか？** プラグインは Claude Code がプラグインを動かせる場所すべてで動きます：ターミナル、Claude Desktop の Code タブ、VS Code 拡張機能。Claude Desktop の WSL セッションではプラグインは読み込まれません。また WSL 内の Claude Code はファイルを Linux 側に保存するため、Windows のウィジェットからは見えません。
 
-**Enterprise の月の上限は？** ドルと上限に対する割合で表示します。プラグインはゲートウェイの支出上限を割合でしか渡さないため、ドル建ての月の上限（とクレジット）には、設定 → Usage source で **Legacy** を選んでください。
+**Enterprise の月の上限は？** ドルと上限に対する割合で表示します。ほとんどの Enterprise や API キーのサインインでは Claude Code が 5 時間枠や週枠を報告しないため、プラグインだけでは表示できません。設定 → Usage source で **Automatic** を選ぶと、Claude の使用量サービスから月の上限（ドル建て、クレジットを含む）を読み取ります。
 
-**Windows のダウンロードが大きいのはなぜ？** 標準版は .NET ランタイムを同梱しているため（圧縮で約 66 MB）、どの Windows 11 でも動きます。.NET 10 Desktop Runtime が入っていれば、`StickyAIusage-win-x64-small.zip` が同じアプリで 1 MB 未満です。
+**Windows のダウンロードが大きいのはなぜ？** 標準版は .NET ランタイムを同梱しているため（圧縮で約 70 MB）、どの Windows 11 でも動きます。.NET 10 Desktop Runtime が入っていれば、`StickyAIusage-win-x64-small.zip` が同じアプリで 1 MB 未満です。
 
 **Anthropic と関係がありますか？** ありません。Claude Code と一緒に使うために作られた、独立したオープンソースプロジェクトです。
 

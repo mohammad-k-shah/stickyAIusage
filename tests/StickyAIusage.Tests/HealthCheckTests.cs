@@ -70,6 +70,8 @@ public class HealthCheckTests
             Healthy() with { Marker = new PluginMarker("2.1.0", null, null, Now) },
             Healthy() with { Usage = new UsageSnapshot { RequiresReauth = true, FetchedAt = Now } },
             Healthy() with { Usage = new UsageSnapshot { IsStale = true, FetchedAt = Now, StatusDetail = ClaudeFeedUsageSource.WaitingDetail } },
+            Healthy() with { Usage = new UsageSnapshot { IsStale = true, FetchedAt = Now, StatusDetail = ClaudeFeedUsageSource.FirstAnswerDetail } },
+            Healthy() with { Usage = new UsageSnapshot { IsStale = true, FetchedAt = Now, StatusDetail = ClaudeFeedUsageSource.NoLimitsDetail } },
             Healthy() with { Usage = new UsageSnapshot { IsStale = true, FetchedAt = Now, StatusDetail = "HTTP 500" } },
             Healthy() with { Usage = Plan(stale: true, source: ClaudeOAuthUsageSource.Id), Mode = ClaudeSourceMode.Legacy }
         ];
@@ -240,7 +242,12 @@ public class HealthCheckTests
             Pick(Healthy() with { Usage = new UsageSnapshot { RequiresReauth = true } }));
         Assert.Equal("claude auth login", HealthActionIds.CopyText(HealthActionIds.CopySignIn));
         Assert.Equal((HealthStatus.Warn, null),
+            Pick(Healthy() with { Usage = new UsageSnapshot { IsStale = true, StatusDetail = ClaudeFeedUsageSource.FirstAnswerDetail } }));
+        // An account without plan limits: the button goes where Automatic is.
+        Assert.Equal((HealthStatus.Warn, HealthActionIds.OpenUsageSource),
             Pick(Healthy() with { Usage = new UsageSnapshot { IsStale = true, StatusDetail = ClaudeFeedUsageSource.NoLimitsDetail } }));
+        Assert.Equal(HealthCheck.AccountWithoutLimitsDetail,
+            Item(Healthy() with { Usage = new UsageSnapshot { IsStale = true, StatusDetail = ClaudeFeedUsageSource.NoLimitsDetail } }, "limits").Detail);
         Assert.Equal((HealthStatus.Fail, HealthActionIds.OpenLogFolder),
             Pick(Healthy() with { Usage = new UsageSnapshot { IsStale = true, StatusDetail = "HTTP 503" } }));
         Assert.Equal((HealthStatus.Warn, HealthActionIds.OpenLogFolder), Pick(Healthy() with { Usage = Plan(stale: true) }));

@@ -35,12 +35,21 @@ public sealed class ConnectSession
     public static ConnectSession ForThisComputer(Func<UsageSnapshot?> usage, Func<bool> pluginWrote) =>
         new(usage, pluginWrote, new ClaudeCliProcess(),
             PluginInstaller.FindClaude(Environment.GetEnvironmentVariable, File.Exists, OperatingSystem.IsWindows(),
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Subfolders),
             PluginInstaller.Source(Environment.GetEnvironmentVariable));
+
+    private static IReadOnlyList<string> Subfolders(string folder)
+    {
+        try { return Directory.Exists(folder) ? Directory.GetDirectories(folder) : []; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
+    }
 
     public string? ClaudePath { get; }
     public string Source { get; }
     public bool HasCli => ClaudePath is not null;
+
+    /// <summary>"Run it for me" uses Claude Desktop's own copy: a terminal has no <c>claude</c>.</summary>
+    public bool UsesDesktopCopy => PluginInstaller.IsDesktopCopy(ClaudePath);
     public string ShellCommand => PluginInstaller.ShellCommand(Source);
     public string SessionCommand => PluginInstaller.SessionCommand(Source);
 
