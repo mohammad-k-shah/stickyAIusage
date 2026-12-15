@@ -128,8 +128,24 @@
                     <Grid Margin="0,0,0,9">
                         <TextBlock x:Name="SummaryTitleText" FontSize="12" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                        <TextBlock x:Name="SummaryUpdatedText" HorizontalAlignment="Right" FontSize="11"
-                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                        <!-- The age, and only while Claude Code's token has expired
+                             (WidgetViewModel.TokenExpired) the age in the caution color
+                             and a Refresh button that asks Claude Code to renew it. -->
+                        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="SummaryUpdatedText" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                            <Button x:Name="RefreshTokenButton" Style="{StaticResource PrimaryButton}" Padding="9,2,10,2" Height="22"
+                                    Margin="8,-3,0,-3" FontSize="11.5" Visibility="Collapsed" Click="RefreshTokenButton_Click"
+                                    AutomationProperties.Name="Refresh usage: ask Claude Code to renew its sign-in token">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="RefreshTokenIcon" Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="11"
+                                               VerticalAlignment="Center" Margin="0,1,5,0" RenderTransformOrigin="0.5,0.5">
+                                        <TextBlock.RenderTransform><RotateTransform /></TextBlock.RenderTransform>
+                                    </TextBlock>
+                                    <TextBlock x:Name="RefreshTokenLabel" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                     </Grid>
                     <!-- When the reading isn't current and no notice above covers it:
                          why, and at most one way forward (WidgetViewModel.Health). -->

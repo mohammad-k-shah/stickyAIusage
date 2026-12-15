@@ -26,8 +26,8 @@ public static class UsageSourceOptions
     /// <summary>What the two modes that read the sign-in say about it.</summary>
     public const string UnofficialWarning =
         "Unofficial: reads the sign-in Claude Code saved on this computer and asks Anthropic's usage service, which " +
-        "Anthropic hasn't documented for other apps. The sign-in is only read, never renewed or changed: when it " +
-        "expires, the numbers wait until Claude Code runs again.";
+        "Anthropic hasn't documented for other apps. The sign-in is only read, never renewed or changed by this app: when " +
+        "it expires, the widget asks Claude Code to renew it (claude auth status) and waits for that.";
 
     public static IReadOnlyList<UsageSourceOption> All { get; } =
     [

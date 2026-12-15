@@ -85,6 +85,21 @@ public class ScreenshotTests
         Assert.False(signIn.DismissNoticeButton.IsVisible);
         Assert.False(signIn.ConnectNoticeButton.IsVisible);
         Save(signIn, "mac-29-flyout-sign-in.png");
+        Assert.False(signIn.RefreshTokenButton.IsVisible);
+
+        // Claude Code's token expired (Claude Desktop never renews it): one Refresh
+        // button in the usage card's heading, as on Windows, and no other button.
+        var tokenWait = Flyout(Monthly() with
+        {
+            IsStale = true, FetchedAt = Now.AddDays(-5), SourceId = ClaudeOAuthUsageSource.Id,
+            StatusDetail = ClaudeOAuthUsageSource.TokenExpiredDetail
+        });
+        Assert.True(tokenWait.RefreshTokenButton.IsVisible);
+        Assert.True(tokenWait.RefreshTokenButton.IsEnabled);
+        Assert.Equal(WidgetViewModel.RefreshLabel, tokenWait.RefreshTokenLabel.Text);
+        Assert.False(tokenWait.HealthButton.IsVisible);
+        Save(tokenWait, "mac-59-flyout-token-refresh.png");
+        Assert.False(Flyout(Plan()).RefreshTokenButton.IsVisible);
 
         var waiting = Flyout(new UsageSnapshot
         {

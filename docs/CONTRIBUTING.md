@@ -283,8 +283,9 @@ figure instead (`SessionCosts`). Anthropic's bill is authoritative.
 a record changes): 30 s while a transcript changed in the last 2 minutes, 10 min otherwise, plus one
 check as soon as a 5-hour or weekly window resets. A `429` backs off for the server's `Retry-After` and the
 cooldown survives a restart. The sign-in (a file on Windows, a Keychain item on macOS) is only read, once per
-request, and never renewed or written: while its token has expired, the source asks nothing and waits until Claude
-Code renews it. None of this runs in the "Plugin" or "Off" modes: the endpoint source isn't even built there
+request, and never renewed or written by the app: while its token has expired, the source sends no usage request and
+has Claude Code renew it with `claude auth status` (`ClaudeTokenRenewal`), every 15 minutes or on Refresh.
+None of this runs in the "Plugin" or "Off" modes: the endpoint source isn't even built there
 (`AppServices.Create`).
 
 **The card layout** is one readable line in `settings.json` —

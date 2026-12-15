@@ -125,13 +125,17 @@ public sealed class ClaudeUsageProvider : IUsageProvider
     {
         if (readings.Count == 0)
             return null;
-        // Numbers first; then a sign-in request (it names the fix); then the rest.
+        // Numbers first; then a sign-in to renew or a token waiting for Claude Code
+        // (each names its fix, and the token one shows Refresh); then the rest.
         var best = readings.Min(r => Rank(r.Snapshot));
         readings = readings.Where(r => Rank(r.Snapshot) == best).ToList();
         var pool = readings.Any(r => !r.Snapshot.IsStale) ? readings.Where(r => !r.Snapshot.IsStale).ToList() : readings;
         var newest = pool.Max(r => r.Snapshot.FetchedAt);
         return pool.First(r => newest - r.Snapshot.FetchedAt <= SameAgeTolerance);
 
-        static int Rank(UsageSnapshot snapshot) => snapshot.HasReading ? 0 : snapshot.RequiresReauth ? 1 : 2;
+        static int Rank(UsageSnapshot snapshot) =>
+            snapshot.HasReading ? 0
+            : snapshot.RequiresReauth || snapshot.StatusDetail == ClaudeOAuthUsageSource.TokenExpiredDetail ? 1
+            : 2;
     }
 }

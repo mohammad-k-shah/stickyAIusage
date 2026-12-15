@@ -50,6 +50,24 @@ public class ClaudeUsageProviderTests
     }
 
     [Fact]
+    public async Task Without_numbers_a_waiting_token_wins_over_an_empty_feed_so_Refresh_shows()
+    {
+        var feed = new FakeSource("claude-feed", SourceTrust.Official, () => new UsageSnapshot
+        {
+            IsStale = true, FetchedAt = Now, StatusDetail = ClaudeFeedUsageSource.WaitingDetail
+        });
+        var oauth = new FakeSource("claude-oauth", SourceTrust.Unofficial, () => new UsageSnapshot
+        {
+            IsStale = true, StatusDetail = ClaudeOAuthUsageSource.TokenExpiredDetail
+        });
+
+        var snapshot = await Provider(feed, oauth).GetUsageAsync();
+
+        Assert.Equal("claude-oauth", snapshot.SourceId);
+        Assert.Equal(ClaudeOAuthUsageSource.TokenExpiredDetail, snapshot.StatusDetail);
+    }
+
+    [Fact]
     public async Task With_one_source_the_transcript_folder_is_not_scanned()
     {
         var probes = 0;

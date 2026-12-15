@@ -52,6 +52,14 @@ public sealed class AppServices : IDisposable
 
     public ClaudeUsageProvider Claude { get; }
 
+    /// <summary>Refresh on an expired token: the next refresh asks Claude Code to renew it.
+    /// Nothing happens in a mode without the usage service.</summary>
+    public void RenewClaudeToken()
+    {
+        foreach (var oauth in Claude.Sources.OfType<ClaudeOAuthUsageSource>())
+            oauth.RenewNow();
+    }
+
     /// <summary>The transcript index this graph reads sessions through.</summary>
     public TranscriptIndex Transcripts => _transcripts;
 
@@ -95,7 +103,8 @@ public sealed class AppServices : IDisposable
         {
             var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
             var oauth = new ClaudeOAuthUsageSource(httpClient, ClaudeCredentialsReader.ForCurrentPlatform,
-                ClaudeCredentialsReader.CredentialsPath, AppPaths.CacheDirectory, clock, sessions.GetMostRecentActivityUtc);
+                ClaudeCredentialsReader.CredentialsPath, AppPaths.CacheDirectory, clock, sessions.GetMostRecentActivityUtc,
+                ClaudeTokenRenewal.ForThisComputer());
             return (oauth, [oauth, httpClient]);
         }
 

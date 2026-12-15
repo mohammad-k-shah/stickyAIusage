@@ -33,16 +33,8 @@ public sealed class ConnectSession
 
     /// <summary>The real thing: <c>claude</c> found on this computer, the marketplace from the environment.</summary>
     public static ConnectSession ForThisComputer(Func<UsageSnapshot?> usage, Func<bool> pluginWrote) =>
-        new(usage, pluginWrote, new ClaudeCliProcess(),
-            PluginInstaller.FindClaude(Environment.GetEnvironmentVariable, File.Exists, OperatingSystem.IsWindows(),
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Subfolders),
+        new(usage, pluginWrote, new ClaudeCliProcess(), PluginInstaller.FindClaudeOnThisComputer(),
             PluginInstaller.Source(Environment.GetEnvironmentVariable));
-
-    private static IReadOnlyList<string> Subfolders(string folder)
-    {
-        try { return Directory.Exists(folder) ? Directory.GetDirectories(folder) : []; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
-    }
 
     public string? ClaudePath { get; }
     public string Source { get; }

@@ -56,8 +56,9 @@ the Claude folder on Windows, the *Claude Code-credentials* Keychain item on mac
 `/usr/bin/security`). It asks `GET https://api.anthropic.com/api/oauth/usage` with that sign-in: every 30 seconds
 while a Claude Code transcript changed in the last two minutes, every ten minutes otherwise, slower after a "too many
 requests" answer. The sign-in is **only read**, once per request: the app never renews it and never writes anything
-of Claude's. When the token has expired it asks nothing and waits, showing the last numbers with a note, until Claude
-Code renews the token (it does whenever it runs); a token the service refused is not sent again.
+of Claude's. When the token has expired it sends no usage request; it asks Claude Code to renew the token (below) and
+shows the last numbers with a note and a **Refresh** button until Claude Code has. A token the service refused is not
+sent again.
 It keeps its last answer and its back-off state in
 `cache/claude-usage.json` and `cache/claude-usage-throttle.json`. This service is not documented for other apps.
 In Plugin mode and Off none of this runs: the client that would ask the service is never built.
@@ -127,6 +128,11 @@ any copy in Applications.
   you type the command. No model is called.
 - **Sign in** (Windows, Automatic and Legacy, when your sign-in expired) opens a terminal with `claude auth login`
   when you click it.
+- **An expired token** (Automatic and Legacy): Claude Desktop never renews the token Claude Code saved, so the app runs
+  `claude auth status` (found as above), without a window, at most every 15 minutes while the token stays expired and
+  at once when you press **Refresh** in the panel. Claude Code renews its own sign-in and rewrites its credentials; the
+  app reads them again. No browser opens and no model is called; the command's output names your account and is
+  neither kept nor logged, only its exit code.
 - Links in Health and Settings (`https://code.claude.com/docs/en/setup`,
   `https://github.com/mohammad-k-shah/stickyAIusage/releases`) open in your browser when you click them.
 

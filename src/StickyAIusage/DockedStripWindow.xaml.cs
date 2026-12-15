@@ -817,6 +817,43 @@ public partial class DockedStripWindow : Window
         }
     }
 
+    private bool _renewing;
+
+    /// <summary>Only while the token has expired; spinning and disabled while Claude Code renews it.</summary>
+    private void ShowRefreshButton(bool tokenExpired)
+    {
+        RefreshTokenButton.Visibility = tokenExpired || _renewing ? Visibility.Visible : Visibility.Collapsed;
+        RefreshTokenButton.IsEnabled = !_renewing;
+        RefreshTokenLabel.Text = _renewing ? WidgetViewModel.RefreshingLabel : WidgetViewModel.RefreshLabel;
+        RefreshTokenButton.ToolTip = WidgetViewModel.RefreshTooltip;
+        Motion.Spin(RefreshTokenIcon, _renewing);
+    }
+
+    /// <summary>Refresh: Claude Code renews its expired token, then the numbers update. The
+    /// refresh does the work (ClaudeOAuthUsageSource); this only asks for it now.</summary>
+    internal async Task RenewTokenAsync()
+    {
+        if (_renewing)
+            return;
+        _renewing = true;
+        ShowRefreshButton(true);
+        DiagnosticLog.WriteInfo("Refresh pressed: asking Claude Code to renew its sign-in token.");
+        try
+        {
+            _services.Current.RenewClaudeToken();
+            // A refresh under way runs one more after it (RefreshGate); else refresh now.
+            if (_refreshGate.RequestRefresh())
+                await RefreshAsync();
+        }
+        finally
+        {
+            _renewing = false;
+            ShowRefreshButton(_lastView?.TokenExpired == true);
+        }
+    }
+
+    private async void RefreshTokenButton_Click(object sender, RoutedEventArgs e) => await RenewTokenAsync();
+
     /// <summary>Opens a terminal running Claude Code's login (it then opens the browser to confirm).
     /// /k keeps the window open so any error stays readable.</summary>
     private void SignInButton_Click(object sender, RoutedEventArgs e)
@@ -1195,6 +1232,9 @@ public partial class DockedStripWindow : Window
         ShareButton.ToolTip = ShareFlow.HeaderTooltip(_hasReading, yearInSeason);
         SummaryTitleText.Text = vm.SummaryTitle;
         SummaryUpdatedText.Text = vm.SummaryUpdatedText ?? "";
+        SummaryUpdatedText.Foreground = (Brush)FindResource(vm.TokenExpired ? "CautionBrush" : "TextTertiaryBrush");
+        StaleText.Foreground = (Brush)FindResource(vm.TokenExpired ? "CautionBrush" : "TextTertiaryBrush");
+        ShowRefreshButton(vm.TokenExpired);
         SummaryRowsList.ItemsSource = vm.SummaryRows;
         HealthPanel.Visibility = vm.Health is null ? Visibility.Collapsed : Visibility.Visible;
         HealthText.Text = vm.Health?.Detail ?? "";

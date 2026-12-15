@@ -26,9 +26,11 @@ namespace StickyAIusage.Services;
 ///    write to the local session logs this app can otherwise see.
 /// 2. The sign-in is only read (<see cref="ClaudeCredentials"/>), once per
 ///    fetch: the app never renews the token or writes Claude Code's
-///    credentials. An expired token means waiting for Claude Code, which
-///    renews it whenever it runs (<see cref="TokenExpiredDetail"/>); an ended
-///    sign-in means waiting for a new one.
+///    credentials itself. An expired token is handed to Claude Code to renew
+///    (<see cref="ClaudeTokenRenewal"/>: Claude Desktop never renews it, so
+///    without this the reading froze for days), at most every
+///    <see cref="RenewRetry"/> or when Refresh is pressed; an ended sign-in
+///    means waiting for a new one.
 ///
 /// One of the sources <see cref="ClaudeUsageProvider"/> chooses from. Built
 /// only by <see cref="AppServices"/>; everything it used to reach for
@@ -175,9 +177,13 @@ public sealed class ClaudeOAuthUsageSource : IClaudeUsageSource, IDisposable
     /// says "signed in again" after a 401 (absent on macOS: plain backoff).</param>
     /// <param name="activityProbe">The newest transcript write, which picks
     /// the active or idle polling interval.</param>
+    /// <param name="renewToken">Asks Claude Code to renew an expired token
+    /// (<see cref="ClaudeTokenRenewal"/>); true when it ran. Null: only wait for it.</param>
     public ClaudeOAuthUsageSource(HttpClient httpClient, Func<ICredentialStore> credentialStore, string credentialsFilePath,
-        string cacheDir, Func<DateTimeOffset> clock, Func<DateTime?> activityProbe)
+        string cacheDir, Func<DateTimeOffset> clock, Func<DateTime?> activityProbe,
+        Func<CancellationToken, Task<bool>>? renewToken = null)
     {
+        _renewToken = renewToken;
         _httpClient = httpClient;
         _credentialStore = credentialStore;
         _credentialsFilePath = credentialsFilePath;
@@ -218,6 +224,7 @@ public sealed class ClaudeOAuthUsageSource : IClaudeUsageSource, IDisposable
                 return _lastSnapshot ?? UnavailableSnapshot();
 
             _lastFetchAttempt = now;
+            var renewAsked = Interlocked.Exchange(ref _renewRequested, 0) == 1;
 
             // One read of the sign-in per fetch (on macOS one `security` process);
             // it is only read, never renewed or written back.
@@ -240,10 +247,14 @@ public sealed class ClaudeOAuthUsageSource : IClaudeUsageSource, IDisposable
             if (credentials.SignInExpired(now))
                 return RequireReauth();
 
-            // An expired access token, or the one the service just refused: Claude
-            // Code renews it the next time it runs. Wait for that; ask nothing.
+            // An expired access token, or the one the service just refused: ask
+            // Claude Code to renew it (Claude Desktop never does), else wait for it.
             if (credentials.AccessTokenExpired(now) || credentials.AccessToken == _refusedToken)
-                return WaitForClaudeCode();
+            {
+                if (await TryRenewAsync(credentials, now, renewAsked, cancellationToken) is not { } renewed)
+                    return WaitForClaudeCode();
+                credentials = renewed;
+            }
 
             try
             {
@@ -254,6 +265,9 @@ public sealed class ClaudeOAuthUsageSource : IClaudeUsageSource, IDisposable
                 _consecutiveRateLimits = 0;
                 _reauthStamp = null;
                 _refusedToken = null;
+                // The token wait's recheck no longer applies once the service answered.
+                if (_nextAllowedFetchAt != DateTimeOffset.MinValue)
+                    SetNextAllowedFetchAt(DateTimeOffset.MinValue);
                 SetLearnedFloor(LowerFloor(_learnedFloor));
                 TrySaveDiskCache(snapshot);
                 return snapshot;
@@ -276,8 +290,11 @@ public sealed class ClaudeOAuthUsageSource : IClaudeUsageSource, IDisposable
                 // UnavailableSnapshot() below instead of keeping this state,
                 // which is exactly what made a distinct failure message
                 // (e.g. RequiresReauth) disappear after its first showing -
-                // see the matching fix in the 401 branch below.
-                _lastSnapshot = _lastSnapshot is not null ? _lastSnapshot with { IsStale = true } : UnavailableSnapshot();
+                // see the matching fix in the 401 branch below. The request went
+                // out with a good token, so an earlier token note no longer holds.
+                _lastSnapshot = _lastSnapshot is not null
+                    ? _lastSnapshot with { IsStale = true, StatusDetail = null, RequiresReauth = false }
+                    : UnavailableSnapshot();
                 TrySaveDiskCache(_lastSnapshot);
                 return _lastSnapshot;
             }
@@ -303,7 +320,9 @@ public sealed class ClaudeOAuthUsageSource : IClaudeUsageSource, IDisposable
                 // failure (e.g. corporate proxy/firewall blocking the call)
                 // can actually be diagnosed instead of just showing nothing.
                 DiagnosticLog.WriteError("ClaudeOAuthUsageSource.GetUsageAsync", ex);
-                _lastSnapshot = _lastSnapshot is not null ? _lastSnapshot with { IsStale = true } : UnavailableSnapshot();
+                _lastSnapshot = _lastSnapshot is not null
+                    ? _lastSnapshot with { IsStale = true, StatusDetail = null, RequiresReauth = false }
+                    : UnavailableSnapshot();
                 return _lastSnapshot;
             }
         }
@@ -322,6 +341,14 @@ public sealed class ClaudeOAuthUsageSource : IClaudeUsageSource, IDisposable
     /// </summary>
     private bool IsFetchDue(DateTimeOffset now, TimeSpan adaptiveInterval)
     {
+        // Refresh pressed while the token waits: renew and fetch now. Pressed at any
+        // other time (the button only shows while it waits) it changes nothing.
+        if (Volatile.Read(ref _renewRequested) == 1)
+        {
+            if (_lastSnapshot?.StatusDetail == TokenExpiredDetail)
+                return true;
+            Interlocked.Exchange(ref _renewRequested, 0);
+        }
         // Signed in again since the 401 (Claude rewrote the credentials file): try now.
         // The last attempt is forgotten too, or the second check made under
         // the fetch lock finds the polling interval not yet passed and waits.
@@ -397,8 +424,8 @@ public sealed class ClaudeOAuthUsageSource : IClaudeUsageSource, IDisposable
     private UsageSnapshot WaitForClaudeCode()
     {
         if (_lastSnapshot?.StatusDetail != TokenExpiredDetail)
-            DiagnosticLog.WriteInfo("Claude Code's sign-in token has expired; this app only reads it, so it waits for Claude Code " +
-                                    "to renew it (it does whenever it runs).");
+            DiagnosticLog.WriteInfo("Claude Code's sign-in token has expired and isn't renewed yet; this app only reads it. " +
+                                    $"Asking Claude Code again every {RenewRetry.TotalMinutes:0} minutes, or on Refresh.");
         SetNextAllowedFetchAt(_clock() + TokenWaitRecheck);
         _reauthStamp = CredentialsStamp();
         _lastSnapshot = (_lastSnapshot ?? UnavailableSnapshot()) with { IsStale = true, StatusDetail = TokenExpiredDetail };
@@ -408,8 +435,57 @@ public sealed class ClaudeOAuthUsageSource : IClaudeUsageSource, IDisposable
 
     /// <summary>What the panel and Health say while the token waits for Claude Code.</summary>
     public const string TokenExpiredDetail =
-        "Claude Code's sign-in token has expired, and this app only reads it. Start Claude Code once (for example `claude` " +
-        "in a terminal) and it renews it; or use the plugin (Settings → Usage source → Plugin), which needs no token.";
+        "Claude Code's sign-in token has expired. Claude Desktop doesn't renew it and this app only reads it, so the widget asks " +
+        "Claude Code to renew it every 15 minutes; Refresh asks now. Still stuck? Run claude auth login in a terminal.";
+
+    /// <summary>How often an expired token is handed to Claude Code to renew (one short
+    /// <c>claude auth status</c>). A press of Refresh asks at once.</summary>
+    internal static readonly TimeSpan RenewRetry = TimeSpan.FromMinutes(15);
+
+    // ponytail: flat 15-minute retry; a token the service refuses before its expiry
+    // (Claude Code sees nothing to renew) costs one short process per retry. Back off if that shows up in logs.
+    private readonly Func<CancellationToken, Task<bool>>? _renewToken;
+    private DateTimeOffset _lastRenewAt = DateTimeOffset.MinValue;
+    private int _renewRequested;
+
+    /// <summary>Refresh: the next read asks Claude Code to renew the expired token, then fetches.
+    /// Safe from any thread; does nothing unless the token is waiting.</summary>
+    public void RenewNow() => Interlocked.Exchange(ref _renewRequested, 1);
+
+    /// <summary>Has Claude Code renew the expired token, at most once per <see cref="RenewRetry"/>
+    /// unless Refresh asked. The renewed sign-in when the token changed and is good; otherwise null.</summary>
+    private async Task<ClaudeCredentials?> TryRenewAsync(ClaudeCredentials expired, DateTimeOffset now, bool asked,
+        CancellationToken cancellationToken)
+    {
+        if (_renewToken is null || (!asked && now - _lastRenewAt < RenewRetry))
+            return null;
+        _lastRenewAt = now;
+        try
+        {
+            if (!await _renewToken(cancellationToken))
+                return null;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.WriteError("ClaudeOAuthUsageSource.TryRenewAsync", ex);
+            return null;
+        }
+
+        var renewed = ClaudeCredentials.Read(_credentialStore());
+        var at = _clock();
+        if (renewed is null || renewed.AccessToken == expired.AccessToken || renewed.AccessTokenExpired(at) || renewed.SignInExpired(at))
+        {
+            DiagnosticLog.WriteInfo("Claude Code ran but left no new token; the widget keeps waiting.");
+            return null;
+        }
+        _subscriptionType = renewed.SubscriptionType ?? _subscriptionType;
+        DiagnosticLog.WriteInfo("Claude Code renewed its token; reading usage again.");
+        return renewed;
+    }
 
     /// <summary>How often an expired token is looked at again (a local read, no request).</summary>
     internal static readonly TimeSpan TokenWaitRecheck = TimeSpan.FromMinutes(5);

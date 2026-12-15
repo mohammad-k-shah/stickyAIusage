@@ -135,6 +135,17 @@ public static class PluginInstaller
         FindInstalledClaude(environment, fileExists, isWindows, home)
         ?? (subfolders is null ? null : FindDesktopClaude(environment, fileExists, subfolders, isWindows, home));
 
+    /// <summary><see cref="FindClaude"/> on this computer, Claude Desktop's copy included.</summary>
+    public static string? FindClaudeOnThisComputer() =>
+        FindClaude(Environment.GetEnvironmentVariable, File.Exists, OperatingSystem.IsWindows(),
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Subfolders);
+
+    private static IReadOnlyList<string> Subfolders(string folder)
+    {
+        try { return Directory.Exists(folder) ? Directory.GetDirectories(folder) : []; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
+    }
+
     /// <summary>The folder Claude Desktop keeps its own copy of Claude Code in, under its
     /// data folder: <c>claude-code\&lt;version&gt;\</c>, the program there or one folder deeper.</summary>
     public const string DesktopCopyFolder = "claude-code";

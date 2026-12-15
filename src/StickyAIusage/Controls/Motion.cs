@@ -51,6 +51,16 @@ internal static class Motion
 
     /// <summary>Dims and brightens an element twice: the pill's sign that it
     /// just sent a notification. Nothing when motion is off.</summary>
+    /// <summary>Turns an element's RotateTransform round and round (a refresh under way)
+    /// or stops it upright. Still when motion is off.</summary>
+    public static void Spin(UIElement element, bool on)
+    {
+        if (element.RenderTransform is not System.Windows.Media.RotateTransform rotate)
+            return;
+        rotate.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty,
+            on && Allowed ? new DoubleAnimation(0, 360, new Duration(TimeSpan.FromSeconds(0.9))) { RepeatBehavior = RepeatBehavior.Forever } : null);
+    }
+
     public static void Pulse(UIElement element)
     {
         if (!Allowed)

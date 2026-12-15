@@ -4,13 +4,46 @@ What changed and why. Tagged versions are published on the
 [Releases page](https://github.com/mohammad-k-shah/stickyAIusage/releases). **v1.0.0** is the first public
 release and includes everything from the 2026-09-22 section down. **v2.0.0** includes everything from the
 2026-11-14 section up to 2026-11-23; its highlights come first, and the dated sections record how it was built up.
-**v2.0.1** is the 2026-11-24 and 2026-12-02 sections.
+**v2.0.1** is the 2026-11-24 and 2026-12-02 sections. **v2.0.2** is the 2026-12-15 section.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) loosely: grouped by what it means
 for someone using the widget, not by file.
 
 ---
 
+## v2.0.2 — the highlights
+
+- **No more numbers frozen for days with Claude Desktop.** Automatic and Legacy read the sign-in token Claude Code
+  saved. That token lasts about eight hours, and only Claude Code's command line renews it: Claude Desktop signs in on
+  its own and never touches it. People who used only Claude Desktop saw the widget stop at its last reading ("5d ago")
+  until they happened to run `claude` in a terminal. The widget now asks Claude Code to renew the token itself, with
+  `claude auth status` (no browser, no model call), as soon as it expires and every 15 minutes after that until it
+  works. It finds Claude Desktop's own copy of Claude Code when there is no `claude` command.
+- **A Refresh button, only while the token has expired.** The usage card's heading shows the age in the caution color
+  and an orange **Refresh** button that asks Claude Code to renew the token now; it spins while Claude Code works and
+  disappears once fresh numbers arrive. The pill's "5d ago" turns the same color, so a frozen reading never looks
+  current.
+
+---
+
+## 2026-12-15 — renewing an expired token
+
+### Fixed
+
+- The usage service source waited indefinitely for Claude Code to renew an expired token, which never happens when Claude
+  Code only runs inside Claude Desktop. It now runs `claude auth status` (Claude Code renews its own sign-in on that
+  command and rewrites its credentials; the app still writes nothing of Claude's), reads the sign-in again and fetches
+  in the same refresh. The command's output names the account, so only its exit code is logged.
+- With no numbers cached yet, an expired token lost to the plugin's "Waiting for Claude Code" note, so the panel
+  offered the wrong fix. A waiting token now ranks with a sign-in to renew.
+- After a "too many requests" or network error with a good token, the reading kept an earlier "token expired" note.
+
+### Added
+
+- **Refresh** in the usage card's heading (Windows and macOS), shown only while the token waits, with a tooltip and a
+  screen-reader name that say what it does. The health line under it explains why and no longer adds a second button.
+
+---
 ## v2.0.1 — the highlights
 
 - **Connecting the plugin says what to do next.** After the install, the welcome window no longer turns green and

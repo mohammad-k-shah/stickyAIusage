@@ -102,6 +102,16 @@ public sealed class WidgetViewModel
     /// <summary>"Updated: just now" / "Updated: 12m ago" for plan accounts.</summary>
     public string? UpdatedText { get; init; }
 
+    /// <summary>Claude Code's sign-in token has expired and the numbers wait for it to be
+    /// renewed: the usage card's heading shows the Refresh button (<see cref="RefreshLabel"/>)
+    /// and the age in the caution color. False at every other time, so the button never shows.</summary>
+    public bool TokenExpired { get; init; }
+
+    public const string RefreshLabel = "Refresh";
+    public const string RefreshingLabel = "Refreshing…";
+    public const string RefreshTooltip =
+        "Asks Claude Code to renew its sign-in token, then updates the numbers. No browser, no usage spent.";
+
     public required bool ShowRing { get; init; }
     public required double RingPercent { get; init; }
     public required UsageLevel Level { get; init; }
@@ -168,8 +178,10 @@ public sealed class WidgetViewModel
         // reading is not failing, nothing is being retried - it is just as of then.
         var asOf = IsFeedReadingAsOf(usage, now);
         var updated = (asOf ? "As of " : "Updated ") + age;
+        var tokenExpired = !usage.RequiresReauth && usage.StatusDetail == ClaudeOAuthUsageSource.TokenExpiredDetail;
         var freshness = usage.RequiresReauth
             ? $"Last updated {age}. Your Claude sign-in has expired - run claude auth login (or /login inside Claude Code); the widget resumes by itself."
+            : tokenExpired ? $"Last updated {age} - Claude Code's sign-in token has expired. Open the panel and press Refresh."
             : asOf ? $"As of {age} - updates while Claude Code is active"
             : usage.IsStale ? $"Last updated {age} - retrying automatically" : $"Updated {age}";
 
@@ -378,6 +390,7 @@ public sealed class WidgetViewModel
             PlanName = plan,
             Notice = notice,
             Health = HealthLine.For(usage, notice, now),
+            TokenExpired = tokenExpired,
             ShowUsage = settings.ShowMonthlySpend,
             PrimaryText = primary,
             SecondaryText = secondary,

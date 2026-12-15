@@ -66,12 +66,14 @@ public sealed record HealthLine(UsageHealth Health, string Detail, HealthAction 
                         new HealthLine(health, usage.StatusDetail, HealthAction.None),
                     // An account without plan limits: Settings has the source that reads its monthly cap.
                     ClaudeFeedUsageSource.NoLimitsDetail => new HealthLine(health, usage.StatusDetail, HealthAction.OpenSettings),
-                    ClaudeOAuthUsageSource.TokenExpiredDetail => new HealthLine(health, usage.StatusDetail, HealthAction.OpenSettings),
+                    // The heading's Refresh button is the way forward (WidgetViewModel.TokenExpired).
+                    ClaudeOAuthUsageSource.TokenExpiredDetail => new HealthLine(health, usage.StatusDetail, HealthAction.None),
                     _ => new HealthLine(health, FailedDetail, HealthAction.OpenHealth)
                 };
             case UsageHealth.Stale when usage.StatusDetail == ClaudeOAuthUsageSource.TokenExpiredDetail:
-                // Not failing: the numbers wait for Claude Code to renew its token.
-                return new HealthLine(health, $"Last updated {age}. {usage.StatusDetail}", HealthAction.OpenSettings);
+                // Not failing: the numbers wait for Claude Code to renew its token;
+                // the heading shows the age and the Refresh button that asks it now.
+                return new HealthLine(health, usage.StatusDetail, HealthAction.None);
             case UsageHealth.Stale:
                 return new HealthLine(health,
                     $"Last updated {age}: the last try didn't get new numbers. It retries by itself; the log in the log folder says why.",

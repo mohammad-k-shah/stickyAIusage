@@ -23,14 +23,15 @@ public class TokenWaitTextTests
     };
 
     [Fact]
-    public void With_numbers_the_panel_says_how_old_they_are_and_what_to_do()
+    public void With_numbers_the_panel_says_what_to_do_and_the_heading_how_old()
     {
         var line = HealthLine.For(Waiting(withNumbers: true), notice: null, Now)!;
 
         Assert.Equal(UsageHealth.Stale, line.Health);
-        Assert.Equal("Last updated 20m ago. " + ClaudeOAuthUsageSource.TokenExpiredDetail, line.Detail);
-        Assert.Equal(HealthAction.OpenSettings, line.Action);
-        Assert.DoesNotContain("log", line.Detail);
+        // The heading already says "Updated 20m ago" beside the Refresh button.
+        Assert.Equal(ClaudeOAuthUsageSource.TokenExpiredDetail, line.Detail);
+        Assert.Equal(HealthAction.None, line.Action);
+        Assert.DoesNotContain("log folder", line.Detail);
     }
 
     [Fact]
@@ -40,7 +41,7 @@ public class TokenWaitTextTests
 
         Assert.Equal(UsageHealth.Unavailable, line.Health);
         Assert.Equal(ClaudeOAuthUsageSource.TokenExpiredDetail, line.Detail);
-        Assert.Equal(HealthAction.OpenSettings, line.Action);
+        Assert.Equal(HealthAction.None, line.Action);
     }
 
     [Fact]
@@ -61,7 +62,8 @@ public class TokenWaitTextTests
     public void The_words_name_the_fix_and_promise_nothing_is_changed()
     {
         Assert.Contains("only reads it", ClaudeOAuthUsageSource.TokenExpiredDetail);
-        Assert.Contains("Start Claude Code once", ClaudeOAuthUsageSource.TokenExpiredDetail);
+        Assert.Contains("Refresh asks now", ClaudeOAuthUsageSource.TokenExpiredDetail);
+        Assert.Contains("claude auth login", ClaudeOAuthUsageSource.TokenExpiredDetail);
         Assert.Contains("never renewed or changed", UsageSourceOptions.UnofficialWarning);
         Assert.DoesNotContain("saves it back", UsageSourceOptions.UnofficialWarning);
     }

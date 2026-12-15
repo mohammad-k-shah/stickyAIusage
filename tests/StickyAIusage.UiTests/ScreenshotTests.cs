@@ -206,6 +206,22 @@ public class ScreenshotTests
             Assert.Equal(Visibility.Collapsed, signIn.DismissNoticeButton.Visibility);
             Assert.Equal(Visibility.Collapsed, signIn.ConnectNoticeButton.Visibility);
             Save(Detach(signIn), desktop, "25-flyout-sign-in.png");
+            Assert.Equal(Visibility.Collapsed, signIn.RefreshTokenButton.Visibility);
+
+            // Claude Code's token expired (Claude Desktop never renews it): the age in the
+            // caution color and one Refresh button in the usage card's heading, nowhere else.
+            var tokenWait = new DockedStripWindow(settings);
+            tokenWait.ApplyUsage(Usage(20.50m, 8.2, staleFor: TimeSpan.FromDays(5)) with
+            {
+                SourceId = ClaudeOAuthUsageSource.Id, StatusDetail = ClaudeOAuthUsageSource.TokenExpiredDetail
+            }, Session());
+            tokenWait.ToggleExpanded();
+            Assert.Equal(Visibility.Visible, tokenWait.RefreshTokenButton.Visibility);
+            Assert.True(tokenWait.RefreshTokenButton.IsEnabled);
+            Assert.Equal(WidgetViewModel.RefreshLabel, tokenWait.RefreshTokenLabel.Text);
+            Assert.Equal(Visibility.Collapsed, tokenWait.HealthButton.Visibility);
+            Save(Detach(tokenWait), desktop, "55-flyout-token-refresh.png");
+            Assert.Equal(Visibility.Collapsed, planWindow.RefreshTokenButton.Visibility);
 
             var waiting = new DockedStripWindow(settings);
             waiting.ApplyUsage(new UsageSnapshot

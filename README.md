@@ -95,7 +95,8 @@ flowchart LR
 **Out of the box it never reads your Claude sign-in and makes no network request.** Settings → **Usage source** also
 offers **Automatic** and **Legacy**, which read the sign-in Claude Code saved and ask Anthropic's usage service (useful
 for monthly spend caps in dollars and credits, which the plugin doesn't carry); that service isn't documented for other
-apps. They only read that sign-in: the app never renews it or changes anything of Claude's. An update from an
+apps. They only read that sign-in: the app never renews it or changes anything of Claude's itself; when its token expires,
+it asks Claude Code to renew it (`claude auth status`), because Claude Desktop doesn't. An update from an
 earlier version keeps Automatic so its numbers keep coming; choose **Plugin** to turn all of that off.
 [Data sources](docs/DATA-SOURCES.md) lists every file it reads or writes and every request it can make, with how to
 turn each off. The plugin itself never talks to the network, never runs a command and never calls a model:
@@ -547,7 +548,8 @@ per source, with its trust level and its off switch.
   its own, not a documented interface, and the card says where they come from. Without Codex nothing is read and
   nothing is shown; Settings → **Codex** turns it off.
 - **What it changes:** nothing of Claude Code's, in every mode. Automatic and Legacy only read the sign-in token;
-  when it has expired, the numbers wait (the panel says so) until Claude Code runs again, which renews it by itself.
+  when it has expired, they ask Claude Code to renew it (see below), and the numbers wait (the panel says so, with a
+  **Refresh** button) until it has.
 - **Who it talks to:** in Plugin mode and Off, nobody at Anthropic. In Automatic and Legacy,
   `api.anthropic.com` for your usage numbers, with your own Claude sign-in. If the GitHub CLI (`gh`) is installed and signed in, it also asks GitHub for the pull
   request and CI status of the repositories your sessions are in — only those whose `origin` is on GitHub, at most
@@ -563,6 +565,10 @@ per source, with its trust level and its off switch.
   two-step form on an older Claude Code). Without `claude` on the computer it uses the Claude Code inside Claude Desktop.
   Claude Code fetches the plugin from GitHub and records it in its own settings, as it does when you type the command;
   no model is called. The widget starts no other program for this, and never without a click.
+- **An expired Claude Code token** (Automatic and Legacy): Claude Desktop never renews the token Claude Code saved, so
+  the widget runs `claude auth status` (found the same way, Claude Desktop's copy included) at most every 15 minutes
+  while the token stays expired, and at once when you press **Refresh**. Claude Code renews its own sign-in; no browser
+  opens, no model is called, and its output (your account name) is neither kept nor logged.
 - **Docking in the Windows taskbar** reads where the taskbar, its tray and its app buttons are (their positions only,
   through Windows' own window and UI Automation interfaces) when it starts and when the taskbar changes, and asks
   Windows whether a full-screen app or a presentation is running. Nothing is stored or sent.
