@@ -355,7 +355,7 @@ public sealed class InstallShTests : IDisposable
     [Fact]
     public void Installs_the_checked_build_for_this_mac()
     {
-        if (ScriptProcess.Sh is null) return;
+        if (!ScriptProcess.CanUnzip) return;
         Releases.Mac(Release, "StickyAIusage-mac-intel.zip", "intel build");
 
         var result = Run("intel", "--no-open");
@@ -368,7 +368,7 @@ public sealed class InstallShTests : IDisposable
     [Fact]
     public void Apple_silicon_gets_its_own_build()
     {
-        if (ScriptProcess.Sh is null) return;
+        if (!ScriptProcess.CanUnzip) return;
         Releases.Mac(Release, "StickyAIusage-mac-intel.zip", "intel build");
 
         var missing = Run("arm64", "--no-open");
@@ -412,7 +412,7 @@ public sealed class InstallShTests : IDisposable
     [Fact]
     public void Uninstall_removes_the_app_and_only_its_own_login_entries()
     {
-        if (ScriptProcess.Sh is null) return;
+        if (!ScriptProcess.CanUnzip) return;
         Releases.Mac(Release, "StickyAIusage-mac-intel.zip", "intel build");
         Assert.Equal(0, Run("intel", "--no-open").ExitCode);
         var agents = Path.Combine(Home, "Library", "LaunchAgents");
@@ -820,6 +820,11 @@ internal static class ScriptProcess
 
     /// <summary>A POSIX sh: /bin/sh, or Git for Windows' own.</summary>
     public static string? Sh { get; } = FindSh();
+
+    /// <summary>The sh can unpack a zip: ditto on macOS, unzip elsewhere. Git for Windows on
+    /// GitHub's Windows runners has no unzip; the macOS job runs these tests with ditto.</summary>
+    public static bool CanUnzip { get; } = Sh is not null &&
+        Run(Sh, ["-c", "command -v ditto || command -v unzip"], new()).ExitCode == 0;
 
     public static Result Run(string program, IEnumerable<string> arguments, Dictionary<string, string?> environment)
     {
