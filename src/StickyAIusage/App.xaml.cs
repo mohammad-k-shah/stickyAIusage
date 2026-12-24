@@ -105,6 +105,7 @@ public partial class App : Application
         _settings = LoadSettings();
         DiagnosticLog.WriteInfo(AppIdentity.StartLine("Windows", AppIdentity.Version(typeof(App).Assembly), locations, _settings));
         ThemeService.Initialize(_settings);
+        RepairStartAtLogin();
 
         _stripWindow = new DockedStripWindow(_settings);
         _stripWindow.SettingsRequested += (_, _) => ShowSettings();
@@ -204,6 +205,25 @@ public partial class App : Application
         if (_startWithWindowsItem is not null)
             _startWithWindowsItem.IsChecked = on;
         _settingsWindow?.StartAtLoginChangedElsewhere(on);
+    }
+
+    /// <summary>With Start with Windows on, points the entry at this copy on every start. Windows starts
+    /// whatever exe the entry names, so one left by a copy that was moved, partly deleted, or built
+    /// framework-dependent on a PC without that .NET shows Windows' "You must install .NET Desktop
+    /// Runtime" box at every sign-in, and that copy never runs to fix it. Rewriting the value keeps
+    /// a Task Manager "Disabled" choice: Windows stores that by value name, apart from the path.</summary>
+    private void RepairStartAtLogin()
+    {
+        if (!_settings.StartWithWindows)
+            return;
+        try
+        {
+            StartupRegistration.SetEnabled(true);
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.WriteError("App.RepairStartAtLogin", ex);
+        }
     }
 
     /// <summary>Clicking an alert's toast (the tray balloon) opens the flyout.</summary>
@@ -560,6 +580,9 @@ internal static class StartupRegistration
 
         // Assembly.Location is empty in a single-file publish; ProcessPath isn't.
         var exePath = Environment.ProcessPath ?? System.IO.Path.Combine(AppContext.BaseDirectory, "StickyAIusage.exe");
-        key.SetValue(valueName, string.Join(' ', [$"\"{exePath}\"", .. arguments]));
+        var command = string.Join(' ', [$"\"{exePath}\"", .. arguments]);
+        if (key.GetValue(valueName) is string previous && previous != command)
+            DiagnosticLog.WriteInfo($"Start with Windows started {previous}; it now starts this copy.");
+        key.SetValue(valueName, command);
     }
 }
