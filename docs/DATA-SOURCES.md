@@ -172,7 +172,8 @@ Settings → **Launch at login** / **Start with Windows** turns it on or off): W
 `StickyAIusage` (`StickyAIusage-<profile>` for a profile) under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`;
 macOS writes `~/Library/LaunchAgents/com.stickyaiusage.widget.plist` (`com.stickyaiusage.widget-<profile>.plist` for a
 profile). Turning it
-off removes it.
+off removes it. While it is on, each Windows start rewrites the value to the copy that is running, so an entry left
+by a moved or broken copy doesn't keep failing at sign-in.
 
 **Docking in the Windows taskbar** reads where the taskbar, the tray and the app buttons are (positions only,
 through Windows' window and UI Automation interfaces) and whether a full-screen app or a presentation is running.
