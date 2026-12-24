@@ -4,10 +4,25 @@ What changed and why. Tagged versions are published on the
 [Releases page](https://github.com/mohammad-k-shah/stickyAIusage/releases). **v1.0.0** is the first public
 release and includes everything from the 2026-09-22 section down. **v2.0.0** includes everything from the
 2026-11-14 section up to 2026-11-23; its highlights come first, and the dated sections record how it was built up.
-**v2.0.1** is the 2026-11-24 and 2026-12-02 sections. **v2.0.2** is the 2026-12-15 section.
+**v2.0.1** is the 2026-11-24 and 2026-12-02 sections. **v2.0.2** is the 2026-12-15 section. **v2.0.3** is the
+2026-12-24 section.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) loosely: grouped by what it means
 for someone using the widget, not by file.
+
+---
+
+## 2026-12-24 — a Start with Windows entry that can't start
+
+### Fixed
+
+- **No more "You must install .NET Desktop Runtime" box at every sign-in.** Windows starts whatever exe the Start with
+  Windows entry names. When that was an older copy that had since been moved, partly deleted, or built
+  framework-dependent on a PC without that .NET, Windows showed its "install .NET" box at every sign-in. Installing
+  .NET didn't help, and the working copy never corrected the entry, because the entry was only written when the
+  setting was switched. Now each start with Start with Windows on points the entry at the copy that is running, so
+  starting the working copy once fixes it. The log records the old command when it changes. A copy disabled in Task
+  Manager's Startup apps stays disabled, because Windows keeps that choice by the entry's name, not its path.
 
 ---
 

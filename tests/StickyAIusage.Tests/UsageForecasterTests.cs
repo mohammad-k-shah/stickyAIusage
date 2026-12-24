@@ -147,7 +147,7 @@ public class UsageForecasterTests : IDisposable
         // 16 Nov 14:00 of 30 days have passed: an even pace is 54.7%.
         Assert.Equal(50 - 100 * (16 + 14 / 24.0) / 30, forecast.AheadOfEvenPace!.Value, 3);
         Assert.Equal(new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero),
-            new UsageJournal(_dir.Combine("cache", "journal.jsonl")).Samples("claude", UsageWindowKinds.MonthSpend).Single().ResetsAt);
+            new UsageJournal(_dir.Combine("cache", "journal.jsonl"), () => _now).Samples("claude", UsageWindowKinds.MonthSpend).Single().ResetsAt);
     }
 
     [Fact]
